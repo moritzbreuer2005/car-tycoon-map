@@ -1,0 +1,350 @@
+{
+ "card_new": {
+  "text": "NEW",
+  "where": "Card"
+ },
+ "card_parked": {
+  "text": "PARKED",
+  "where": "Card"
+ },
+ "card_locked": {
+  "text": "LOCKED",
+  "where": "Card"
+ },
+ "card_locked_sub": {
+  "text": "FIND IT IN A CONTAINER",
+  "where": "Card"
+ },
+ "garage": {
+  "text": "GARAGE",
+  "where": "Garage sign"
+ },
+ "empty": {
+  "text": "EMPTY",
+  "where": "Garage sign"
+ },
+ "empty_sub": {
+  "text": "BRING A CONTAINER",
+  "where": "Garage sign"
+ },
+ "opens_in": {
+  "text": "OPENS IN",
+  "where": "Garage sign"
+ },
+ "ready": {
+  "text": "READY",
+  "where": "Garage sign"
+ },
+ "ready_sub": {
+  "text": "OPEN IT!",
+  "where": "Garage sign"
+ },
+ "locked": {
+  "text": "LOCKED",
+  "where": "Garage sign"
+ },
+ "locked_sub": {
+  "text": "BUY THE ONE BEFORE",
+  "where": "Garage sign"
+ },
+ "buy_garage": {
+  "text": "BUY THIS GARAGE",
+  "where": "Garage sign"
+ },
+ "level": {
+  "text": "LEVEL",
+  "where": "Upgrade signs"
+ },
+ "truck_1": {
+  "text": "TRUCK",
+  "where": "Upgrade signs"
+ },
+ "truck_2": {
+  "text": "LUCK",
+  "where": "Upgrade signs"
+ },
+ "truck_sub": {
+  "text": "BETTER CONTAINERS",
+  "where": "Upgrade signs"
+ },
+ "track_1": {
+  "text": "BIGGER",
+  "where": "Upgrade signs"
+ },
+ "track_2": {
+  "text": "TRACK",
+  "where": "Upgrade signs"
+ },
+ "track_sub": {
+  "text": "MORE CARS CAN DRIVE",
+  "where": "Upgrade signs"
+ },
+ "seats_1": {
+  "text": "BETTER",
+  "where": "Upgrade signs"
+ },
+ "seats_2": {
+  "text": "SEATS",
+  "where": "Upgrade signs"
+ },
+ "seats_sub": {
+  "text": "+5% CASH EACH",
+  "where": "Upgrade signs"
+ },
+ "rebirth": {
+  "text": "REBIRTH",
+  "where": "Upgrade signs"
+ },
+ "rebirth_sub": {
+  "text": "CASH RESETS",
+  "where": "Upgrade signs"
+ },
+ "rebirth_sub2": {
+  "text": "BONUS STAYS FOREVER",
+  "where": "Upgrade signs"
+ },
+ "done": {
+  "text": "DONE",
+  "where": "Upgrade signs"
+ },
+ "cars": {
+  "text": "CARS",
+  "where": "World signs"
+ },
+ "parking": {
+  "text": "PARKING",
+  "where": "World signs"
+ },
+ "parking_sub": {
+  "text": "THE BEST CARS DRIVE",
+  "where": "World signs"
+ },
+ "auto_1": {
+  "text": "AUTO",
+  "where": "World signs"
+ },
+ "auto_2": {
+  "text": "PULL",
+  "where": "World signs"
+ },
+ "on": {
+  "text": "ON",
+  "where": "World signs"
+ },
+ "off": {
+  "text": "OFF",
+  "where": "World signs"
+ },
+ "cash": {
+  "text": "YOUR CASH",
+  "where": "World signs"
+ },
+ "cash_sub": {
+  "text": "STEP ON TO COLLECT",
+  "where": "World signs"
+ },
+ "cash_floor": {
+  "text": "CASH",
+  "where": "World signs"
+ },
+ "legendary_in": {
+  "text": "LEGENDARY IN",
+  "where": "World signs"
+ },
+ "mythic_in": {
+  "text": "MYTHIC IN",
+  "where": "World signs"
+ },
+ "gift_1": {
+  "text": "FREE",
+  "where": "World signs"
+ },
+ "gift_2": {
+  "text": "GIFT",
+  "where": "World signs"
+ },
+ "luck": {
+  "text": "LUCK",
+  "where": "World signs"
+ },
+ "luck_x2": {
+  "text": "x2",
+  "where": "World signs"
+ },
+ "time_left": {
+  "text": "TIME LEFT",
+  "where": "World signs"
+ },
+ "convoy_1": {
+  "text": "GOLDEN",
+  "where": "World signs"
+ },
+ "convoy_2": {
+  "text": "CONVOY",
+  "where": "World signs"
+ },
+ "convoy_sub": {
+  "text": "EVERYBODY PULL!",
+  "where": "World signs"
+ },
+ "drag_1": {
+  "text": "DRAG",
+  "where": "World signs"
+ },
+ "drag_2": {
+  "text": "RACE",
+  "where": "World signs"
+ },
+ "drag_sub": {
+  "text": "NOBODY LOSES A CAR",
+  "where": "World signs"
+ },
+ "hud_luck": {
+  "text": "LUCK",
+  "where": "HUD"
+ },
+ "new_car": {
+  "text": "NEW CAR!",
+  "where": "HUD"
+ },
+ "reward": {
+  "text": "REWARD",
+  "where": "HUD"
+ },
+ "collection": {
+  "text": "COLLECTION",
+  "where": "Collection menu"
+ },
+ "merge_all": {
+  "text": "MERGE ALL",
+  "where": "Collection menu"
+ },
+ "sell_parked": {
+  "text": "SELL PARKED CARS",
+  "where": "Collection menu"
+ },
+ "close": {
+  "text": "CLOSE",
+  "where": "Collection menu"
+ },
+ "lobby": {
+  "text": "DRAG RACE",
+  "where": "Drag race lobby"
+ },
+ "your_car": {
+  "text": "YOUR CAR",
+  "where": "Drag race lobby"
+ },
+ "rival": {
+  "text": "RIVAL",
+  "where": "Drag race lobby"
+ },
+ "vs": {
+  "text": "VS",
+  "where": "Drag race lobby"
+ },
+ "race_bot": {
+  "text": "RACE A BOT",
+  "where": "Drag race lobby"
+ },
+ "race_player": {
+  "text": "RACE A PLAYER",
+  "where": "Drag race lobby"
+ },
+ "change_car": {
+  "text": "CHANGE CAR",
+  "where": "Drag race lobby"
+ },
+ "win_cash": {
+  "text": "WINNER GETS",
+  "where": "Drag race lobby"
+ },
+ "no_loss": {
+  "text": "NOBODY LOSES A CAR",
+  "where": "Drag race lobby"
+ },
+ "gear": {
+  "text": "GEAR",
+  "where": "Drag race HUD"
+ },
+ "shift": {
+  "text": "SHIFT",
+  "where": "Drag race HUD"
+ },
+ "early": {
+  "text": "EARLY",
+  "where": "Drag race HUD"
+ },
+ "perfect": {
+  "text": "PERFECT",
+  "where": "Drag race HUD"
+ },
+ "late": {
+  "text": "LATE",
+  "where": "Drag race HUD"
+ },
+ "go": {
+  "text": "GO",
+  "where": "Drag race HUD"
+ },
+ "you": {
+  "text": "YOU",
+  "where": "Drag race HUD"
+ },
+ "rival_short": {
+  "text": "RIVAL",
+  "where": "Drag race HUD"
+ },
+ "light_1": {
+  "text": "3",
+  "where": "Drag race HUD"
+ },
+ "light_2": {
+  "text": "2",
+  "where": "Drag race HUD"
+ },
+ "hint_pull": {
+  "text": "Pull the lever!",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_buy": {
+  "text": "Buy it or pull again",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_garage": {
+  "text": "Put the container in a garage",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_wait": {
+  "text": "Wait for the countdown",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_open": {
+  "text": "Your car is ready!",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_carry": {
+  "text": "Carry the car to your track",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_collect": {
+  "text": "Step on the green pad for cash",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_merge": {
+  "text": "3 same cars = 1 Golden car",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_convoy": {
+  "text": "Golden convoy! Everybody pull!",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_rebirth": {
+  "text": "You can rebirth now!",
+  "where": "HUD hint line (live text, game writes it)"
+ },
+ "hint_full": {
+  "text": "Track full. The best cars drive.",
+  "where": "HUD hint line (live text, game writes it)"
+ }
+}

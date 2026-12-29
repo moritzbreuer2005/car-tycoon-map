@@ -1,0 +1,41 @@
+{
+  "map": {
+    "tagline": "CAR TYCOON",
+    "logoInUse": 0,
+    "nameProposals": [
+      { "id": "lap-barons", "line1": "LAP", "line2": "BARONS" },
+      { "id": "kerb-kings", "line1": "KERB", "line2": "KINGS" },
+      { "id": "garage-to-glory", "line1": "GARAGE", "line2": "TO GLORY" }
+    ]
+  },
+  "currency": "$",
+  "perSecond": "/s",
+  "series": [
+    { "id": "street", "name": "STREET", "color": "#5FBF3F", "symbol": "road" },
+    { "id": "drift", "name": "DRIFT", "color": "#FF6FC8", "symbol": "swirl" },
+    { "id": "sport", "name": "SPORT", "color": "#2F7BFF", "symbol": "bolt" }
+  ],
+  "rarities": [
+    { "id": "common", "name": "COMMON", "color": "#FFFFFF", "factor": 1, "shape": "circle" },
+    { "id": "rare", "name": "RARE", "color": "#3FA9FF", "factor": 1.35, "shape": "diamond" },
+    { "id": "epic", "name": "EPIC", "color": "#A349FF", "factor": 2.2, "shape": "hexagon" },
+    { "id": "legendary", "name": "LEGENDARY", "color": "#FFB400", "factor": 3.7, "shape": "star" },
+    { "id": "mythic", "name": "MYTHIC", "color": "#FF3B3B", "factor": 6.3, "shape": "burst" }
+  ],
+  "merge": [
+    { "id": "golden", "name": "GOLDEN", "factor": 3 },
+    { "id": "diamond", "name": "DIAMOND", "factor": 10 }
+  ],
+  "cars": [
+    { "id": "gulf", "series": "street", "make": "Folkswaggon", "model": "Gulf", "income": 6, "shape": "hatch" },
+    { "id": "lanzer", "series": "street", "make": "Nitsubishi", "model": "Lanzer", "income": 7, "shape": "rally" },
+    { "id": "brick-240", "series": "street", "make": "Folfo", "model": "Brick 240", "income": 8, "shape": "estate" },
+    { "id": "mustard", "series": "street", "make": "Fjord", "model": "Mustard", "income": 9, "shape": "muscle" },
+    { "id": "slideways", "series": "drift", "make": "Hondo", "model": "Slideways", "income": 54, "shape": "compact" },
+    { "id": "rx-ate", "series": "drift", "make": "Mazduh", "model": "RX-Ate", "income": 60, "shape": "slick" },
+    { "id": "skylime", "series": "drift", "make": "Nizzan", "model": "Skylime", "income": 68, "shape": "tuner" },
+    { "id": "carreirra", "series": "sport", "make": "Porsh", "model": "Carreirra", "income": 190, "shape": "fastback" },
+    { "id": "huracoon", "series": "sport", "make": "Lambogreeny", "model": "Huracoon", "income": 215, "shape": "wedge" },
+    { "id": "testarosti", "series": "sport", "make": "Ferrooni", "model": "Testarosti", "income": 240, "shape": "longtail" }
+  ]
+}

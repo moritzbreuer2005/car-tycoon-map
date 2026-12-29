@@ -1,0 +1,12 @@
+{
+  "name": "car-map-design",
+  "private": true,
+  "description": "Builds every SVG and PNG of the car tycoon map design from data/design-data.json",
+  "scripts": {
+    "build": "node build/build.js"
+  },
+  "dependencies": {
+    "opentype.js": "1.3.4",
+    "playwright": "1.63.0"
+  }
+}

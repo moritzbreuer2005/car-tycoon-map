@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<style>@font-face{font-family:Kanit;font-weight:900;font-style:italic;src:url(../../fonts/Kanit-BlackItalic.ttf)}@font-face{font-family:Kanit;font-weight:800;src:url(../../fonts/Kanit-ExtraBold.ttf)}</style>
+<polygon points="128,26.1 229.9,128 128,229.9 26.1,128" fill="#3FA9FF" stroke="#0B1A3C" stroke-width="28" stroke-linejoin="round" paint-order="stroke"/><clipPath id="c1"><polygon points="128,26.1 229.9,128 128,229.9 26.1,128" fill="#000" /></clipPath><g clip-path="url(#c1)"><polygon points="-68,-68 177,-68 79,324 -68,324" fill="#75c1ff" /><polygon points="324,128 324,324 88.8,324" fill="#368fdc" /></g>
+</svg>
