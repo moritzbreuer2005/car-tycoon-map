@@ -208,13 +208,22 @@ race_ui := class<unique>:
     Key():string = if (UsesPad(Player)?) then "A / X" else if (UsesTouch(Player)?) then "SHIFT" else "SPACE"
     Press():string = if (UsesTouch(Player)?) then "TAP" else "PRESS"
 
+    OnAnyKey(Message:widget_message):void = ShiftPressed.Signal()
+
+    # Durchsichtiger Punkt in der Ecke, der auf eine Taste hoert. So schalten am Controller auch LB, LT und RT.
+    MakeKey(Action:input_action(logic), Place:float):canvas_slot =
+        Item := button{Slot := button_slot{Widget := color_block{DefaultColor := White, DefaultOpacity := 0.0, DefaultDesiredSize := vector2{X := 2.0, Y := 2.0}}}}
+        set Item.TriggeringInputAction = option{Action}
+        Item.OnClick().Subscribe(OnAnyKey)
+        UiArea(Item, 2.0 + 4.0 * Place, 2.0, 2.0, 2.0)
+
     # Schreibt die Taste neu, sobald der Spieler das Geraet wechselt, und waehlt den Knopf dann wieder aus.
     ShowKey():void =
         New := Key()
         if (New <> LastKey, Now := View?):
             Changed := if (LastKey <> "") then true else false
             set LastKey = New
-            Now.KeyText.SetText(CarText(if (UsesPad(Player)?) then "PRESS  A (XBOX)  /  X (PS)" else if (UsesTouch(Player)?) then "TAP HERE" else "PRESS  SPACE  OR CLICK"))
+            Now.KeyText.SetText(CarText(if (UsesPad(Player)?) then "PRESS  A / X  OR ANY TRIGGER" else if (UsesTouch(Player)?) then "TAP HERE" else "PRESS  SPACE  OR CLICK"))
             if (Changed?, not Teaching?, UI := GetPlayerUI[Player]):
                 UI.SetFocus(Now.Shift)
 
@@ -442,6 +451,9 @@ race_ui := class<unique>:
         SkipButton := UiTextButton(UiLabel("SKIP", 28.0, White))
         NewRoot := canvas:
             Slots := array:
+                MakeKey(PreviousTab, 0.0)
+                MakeKey(NextPage, 1.0)
+                MakeKey(PreviousPage, 2.0)
                 UiPinned(TopBox, 0.5, 0.0, -546.0 * T, RaceTopY, 1092.0 * T, 162.0 * T)
                 UiPinned(NewLightBox, 0.5, 0.0, -176.0, RaceLightY, 352.0, 140.0)
                 UiFree(NewBigBox, 0.5, 0.0, 0.0, RaceLightY + 8.0, 0.5, 0.0)

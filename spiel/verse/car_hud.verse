@@ -55,6 +55,8 @@ UiLeft:float = 72.0
 UiTop:float = 36.0
 UiHintScale:float = 0.9
 UiHintUp:float = 286.0
+# Balken im Ziel-Feld
+UiGoalBar:float = 246.0
 UiToastWrap:float = 760.0
 UiPopupRight:float = 48.0
 UiPopupTop:float = 384.0
@@ -247,6 +249,10 @@ hud_view := class:
     IncomeBox:canvas
     LuckBox:canvas
     HintBox:canvas
+    # Letztes Ziel nach dem letzten Rebirth: Bild des letzten Wagens und Fortschritt
+    GoalBox:canvas
+    GoalLine:text_block
+    GoalBar:color_block
     ToastBox:overlay
     BannerBox:overlay
     BannerRim:color_block
@@ -315,12 +321,14 @@ car_hud := class<unique>:
     var LastIncome:string = ""
     var LastLuck:string = ""
     var LastHint:string = ""
+    var LastGoal:string = ""
 
     Build():void =
         if (not View?, UI := GetPlayerUI[Player]):
             New := MakeView()
             set View = option{New}
             UiShow(New.HintBox, false)
+            UiShow(New.GoalBox, false)
             UiShow(New.ToastBox, false)
             UiShow(New.BannerBox, false)
             UiShow(New.CarBox, false)
@@ -338,6 +346,7 @@ car_hud := class<unique>:
         set LastIncome = ""
         set LastLuck = ""
         set LastHint = ""
+        set LastGoal = ""
         # Laufende Ausblendungen gelten nicht mehr.
         set ToastNumber += 1
         set CarNumber += 1
@@ -358,6 +367,14 @@ car_hud := class<unique>:
                 # Ab 10 ohne Nachkommastelle, sonst passt es nicht ins Feld.
                 Short := if (LuckText.Length >= 4, Cut := LuckText.Slice[0, LuckText.Length - 2]) then Cut else LuckText
                 Now.Luck.SetText(CarText("x{Short}"))
+
+    # Leerer Text blendet das Ziel aus. Share 0.0 bis 1.0 fuellt den Balken.
+    ShowGoal(Text:string, Share:float):void =
+        if (Text <> LastGoal, Now := View?):
+            set LastGoal = Text
+            Now.GoalLine.SetText(CarText(Text))
+            Now.GoalBar.SetDesiredSize(vector2{X := UiGoalBar * Max(0.0, Min(1.0, Share)), Y := 14.0})
+            Arrange()
 
     ShowHint(Text:string):void =
         if (Text <> LastHint, Now := View?):
@@ -398,6 +415,7 @@ car_hud := class<unique>:
             UiShow(Now.LuckBox, Free)
             UiShow(Now.PhoneBox, Free)
             UiShow(Now.HintBox, if (Free?, LastHint <> "") then true else false)
+            UiShow(Now.GoalBox, if (Free?, LastGoal <> "") then true else false)
 
     # Meldung fuer einige Sekunden, oben in der Mitte, liegt immer ueber dem Album. Eine neue ersetzt die alte sofort.
     # Im Rennen keine, sie laege auf dem Fortschritt.
@@ -438,13 +456,13 @@ car_hud := class<unique>:
     # Neues Auto: grosse Karte rechts. Schon bekannte Autos bekommen nur die kurze Meldung. IncomeText wie "$215/s".
     ShowCar(Car:int, Rarity:int, IsNew:logic, IncomeText:string):void =
         if (Name := CarNames[Car], RarityName := RarityNames[Rarity], Hex := RarityHex[Rarity]):
-            if (IsNew?, Now := View?, Panel := UiPopupArt()[Rarity], Picture := UiCarArt()[Car]):
+            if (IsNew?, Now := View?, Panel := UiPopupArt()[Rarity]):
                 Space := Name.Find[' '] or Name.Length
                 Make := Name.Slice[0, Space] or Name
                 Model := Name.Slice[Space + 1] or ""
                 Now.CarPanel.SetImage(Panel)
-                Now.CarPicture.SetImage(Picture)
-                Now.CarPicture.SetTint(MakeColorFromHex(Hex))
+                Now.CarPicture.SetImage(LookArt(Car * 100 + Rarity * 10))
+                Now.CarPicture.SetTint(White)
                 Now.CarMake.SetText(CarText(Make))
                 Now.CarModel.SetText(CarText(Model))
                 Now.CarIncome.SetText(CarText(IncomeText))
@@ -498,6 +516,17 @@ car_hud := class<unique>:
                 UiArea(UiPicture(CarArt.Textures.T_hud_hint, 812.0, 104.0), 0.0, 0.0, HintW, HintH)
                 UiText(NewHint, 440.0 * UiHintScale, 49.0 * UiHintScale, 0.5)
 
+        NewGoalLine := UiLabel("", 20.0, White)
+        NewGoalBar := UiFill(Gold, 1.0)
+        NewGoalBox := canvas:
+            Slots := array:
+                UiArea(UiFill(Gold, 1.0), 0.0, 0.0, 420.0, 136.0)
+                UiArea(UiFill(MakeColorFromHex("0E1A4A"), 1.0), 4.0, 4.0, 412.0, 128.0)
+                UiImage(UiPicture(LookArt(FinalKey), 132.0, 100.0), 10.0, 18.0, 132.0, 100.0)
+                UiText(UiLabel("FINAL GOAL: LAST CAR", 21.0, Pale), 154.0, 32.0, 0.0)
+                UiText(NewGoalLine, 154.0, 68.0, 0.0)
+                UiArea(UiFill(MakeColorFromHex("2A3B7D"), 1.0), 154.0, 98.0, UiGoalBar, 14.0)
+                UiFree(NewGoalBar, 0.0, 0.0, 154.0, 98.0, 0.0, 0.0)
         NewRim := UiFill(Gold, 1.0)
         NewTitle := text_block{DefaultText := CarText(""), DefaultTextSize := 42.0, DefaultTextColor := White, DefaultJustification := text_justification.Center, WrapWidth := UiToastWrap, DefaultShadowOffset := option{vector2{X := 0.0, Y := 3.0}}, DefaultShadowOpacity := 0.9}
         NewLine := text_block{DefaultText := CarText(""), DefaultTextSize := 28.0, DefaultTextColor := White, DefaultJustification := text_justification.Center, WrapWidth := UiToastWrap}
@@ -544,6 +573,7 @@ car_hud := class<unique>:
                 UiPinned(NewMoneyBox, 0.0, 0.0, UiLeft, UiTop, 452.0 * S, 124.0 * S)
                 UiPinned(NewIncomeBox, 0.0, 0.0, UiLeft, UiTop + 116.0 * S, 362.0 * S, 92.0 * S)
                 UiPinned(NewLuckBox, 0.0, 0.0, UiLeft, UiTop + 200.0 * S, 282.0 * S, 92.0 * S)
+                UiPinned(NewGoalBox, 0.0, 0.0, UiLeft, 290.0, 420.0, 136.0)
                 UiPinned(NewPhoneBox, 0.0, 0.5, UiLeft, -60.0, 120.0, 150.0)
                 UiPinned(NewHintBox, 0.5, 1.0, -0.5 * HintW, -UiHintUp, HintW, HintH)
                 UiPinned(NewCarBox, 1.0, 0.0, -UiPopupRight - 552.0 * S, UiPopupTop, 552.0 * S, 338.0 * S)
@@ -555,6 +585,9 @@ car_hud := class<unique>:
             IncomeBox := NewIncomeBox
             LuckBox := NewLuckBox
             HintBox := NewHintBox
+            GoalBox := NewGoalBox
+            GoalLine := NewGoalLine
+            GoalBar := NewGoalBar
             ToastBox := NewToastBox
             BannerBox := NewBannerBox
             BannerRim := NewBigRim
@@ -621,12 +654,12 @@ car_hud := class<unique>:
             UiText(NewFound, 1745.0 * S, 78.0 * S, 0.5)
             UiText(NewParked, 1135.0 * S, 1006.0 * S, 0.5)
         var NewCells:[]album_cell = array{}
-        for (Row -> Name : CarNames, Column -> Hex : RarityHex, Image := UiCarArt()[Row], Blank := UiTileArt()[Column * 4]):
+        for (Row -> Name : CarNames, Column -> Hex : RarityHex, Blank := UiTileArt()[Column * 4]):
             # Links die ersten fuenf Autos, rechts die anderen.
             X := (if (Row < 5) then 340.0 else 1268.0) + 121.0 * Column
             Y := 156.0 + 162.0 * (Mod[Row, 5] or 0)
             NewTile := UiPicture(Blank, 118.0, 138.0)
-            NewPicture := texture_block{DefaultImage := Image, DefaultTint := MakeColorFromHex(Hex), DefaultDesiredSize := vector2{X := 90.0, Y := 68.0}}
+            NewPicture := texture_block{DefaultImage := LookArt(Row * 100 + Column * 10), DefaultDesiredSize := vector2{X := 90.0, Y := 68.0}}
             NewText := UiLabel("", 20.0, White)
             NewChip := overlay:
                 Slots := array:

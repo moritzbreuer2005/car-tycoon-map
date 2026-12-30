@@ -43,6 +43,7 @@ car_save := class<final><persistable>:
     TurboBuys:int = 0
     MysteryBuys:int = 0
     PartyBuys:int = 0
+    BombBuys:int = 0
     # Tutorial des Drag-Rennens schon gesehen
     RaceSeen:logic = false
 

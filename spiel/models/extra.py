@@ -1,9 +1,9 @@
 # Nachtraege: Werbeplatz am Eingang (Ursprung = Mitte der Plattform, Blick nach -x) und Schilder-Turm ueber dem goldenen Laster.
 from world import *
 def adstand():
-    m=M(); n=28; zrings(m,0,0,6,[(circ(250,n),"yellow"),(circ(226,n),"white"),(circ(210,n),"red"),(circ(190,n),"navy")])
-    m.lathe(0,0,6,[(178,0,"white"),(178,14,"white"),(170,20,"gold"),(150,20,"gold")],"white",28,top="steel")
-    panel(m,205,0,215,364,206,180,"navy","yellow")
+    m=M(); n=28; zrings(m,0,0,6,[(circ(250,n),"yellow"),(circ(238,n),"white"),(circ(230,n),"red"),(circ(222,n),"navy")])
+    m.lathe(0,0,6,[(216,0,"white"),(216,22,"white"),(214,22,"red"),(214,34,"red"),(214,44,"white"),(206,50,"gold"),(188,50,"gold")],"white",28,top="steel")
+    panel(m,296,0,250,364,206,180,"navy","yellow")
     return m
 def tower():
     m=M(); q=292
@@ -37,7 +37,10 @@ def cone():
         for k in range(6):
             q=(k+1)%6; a=math.radians(60+60*k); out=(math.cos(a)*(z1-z0),math.sin(a)*(z1-z0),r0-r1); m.quad(A[k],A[q],B[q],B[k],c,out)
     return m
-NEW=dict(ConvoyCone=cone,AdStand=adstand)
+def carsign():
+    # Infoschild neben dem Ausstellauto, Vorderseite nach -x: oben Bild, unten Text
+    m=M(); panel(m,0,0,60,340,420,180,"navy","yellow",t=14); m.lathe(0,-122,0,[(34,0),(34,10),(16,18)],"yellow",10); m.lathe(0,122,0,[(34,0),(34,10),(16,18)],"yellow",10); return m
+NEW=dict(CarSign=carsign,ConvoyCone=cone,AdStand=adstand)
 if __name__=="__main__":
     import os,json; from view import sheet
     os.makedirs("out_extra",exist_ok=True); print({k:f().write(f"out_extra/SM_{k}.obj","SM_"+k)[0] for k,f in NEW.items()})

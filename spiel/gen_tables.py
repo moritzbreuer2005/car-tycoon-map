@@ -45,7 +45,7 @@ put("AdBonus", "float", fl(D["ad_bonus"]))
 L += ["# Ab diesem Rebirth ist man auch auf dem eigenen Platz immer schnell"]
 put("FastRebirth", "int", D["fast_rebirth"])
 L += ["", "# NUR ZUM TESTEN: Cheat-Code auf der Seite Einstellungen im Handy. Vor dem Veroeffentlichen CheatsOn auf false."]
-put("CheatsOn", "logic", "true"); put("CheatCode", "string", st("1234")); put("CheatMoney", "float", "1000000000000.0")
+put("CheatsOn", "logic", "true"); put("CheatCode", "string", st("1234")); put("FinalCode", "string", st("12345")); put("CheatMoney", "float", "1000000000000.0")
 L += ["", "# Computergegner im Drag-Rennen: Stufe 0 bis BotTop. Sieg +1, Niederlage -2 (nachgerechnet mit scripts/race_sim.py)"]
 put("BotStart", "int", 2); put("BotTop", "int", 8)
 # Rundenform aus models/world.py, relativ zur Mitte der Strecke (5350, 0)

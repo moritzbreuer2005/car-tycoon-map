@@ -15,7 +15,7 @@ using { /Verse.org/Simulation }
 # Alle Masse in Bildpunkten bei 1080p, von der linken oberen Ecke des Handys (1400 x 900). Passt so auch in 4:3.
 # ============================================================================
 phone_page := enum{Home, Cars, Collection, Upgrades, Rebirth, Rewards, Auto, Race, Odds, Settings, Boosts}
-phone_action := enum{BestCars, MergeAll, SellParked, BuyTruck, BuyTrack, BuySeats, BuyGarage, DoRebirth, ClaimGift, ClaimDaily, ToggleAuto, RaceBot, RacePlayer, MusicUp, MusicDown, Cheat, ReplayIntro, BuyParking, BuyLuckBoost, BuyMagnet, BuySpeed, BuyCash, BuyTurbo, BuyMystery, BuyParty, RaceHelp, FrontOne, FrontTwo, SellOne, SellKind}
+phone_action := enum{BestCars, MergeAll, SellParked, BuyTruck, BuyTrack, BuySeats, BuyGarage, DoRebirth, ClaimGift, ClaimDaily, ToggleAuto, RaceBot, RacePlayer, MusicUp, MusicDown, Cheat, CheatFinal, ReplayIntro, BuyParking, BuyLuckBoost, BuyMagnet, BuySpeed, BuyCash, BuyTurbo, BuyMystery, BuyParty, BuyBomb, RaceHelp, FrontOne, FrontTwo, SellOne, SellKind}
 
 # Level: 0 normal, 1 Golden, 2 Diamond. Income fertig geschrieben, zum Beispiel "$215/s".
 # Worth ist der Verkaufspreis fuer eins, Front der Wunschplatz vorne ("1", "2", "1 + 2" oder leer).
@@ -58,6 +58,8 @@ phone_state := struct:
     # Nummer des naechsten Rebirths. RebirthPrice ist leer, wenn alle geschafft sind
     RebirthNumber:int = 0
     RebirthPrice:string = ""
+    # Fortschritt zum letzten Wagen, leer vor dem letzten Rebirth und wenn er gefunden ist
+    GoalText:string = ""
     RebirthShare:float = 0.0
     # Was weg ist, was bleibt, was es bringt
     RebirthLines:[]string = array{}
@@ -338,9 +340,8 @@ phone_cars := class(phone_view):
                 Phone.FocusOn(Card.Tap.Body)
 
     FillDetail(Car:phone_car):void =
-        if (Image := UiCarArt()[Car.Car], Name := CarNames[Car.Car], Hex := RarityHex[Car.Rarity], RarityName := RarityNames[Car.Rarity], LevelName := MergeNames[Car.Level]):
-            Detail.Picture.SetImage(Image)
-            Detail.Picture.SetTint(MakeColorFromHex(Hex))
+        if (Name := CarNames[Car.Car], RarityName := RarityNames[Car.Rarity], LevelName := MergeNames[Car.Level]):
+            Detail.Picture.SetImage(LookArt(Car.Car * 100 + Car.Rarity * 10 + Car.Level))
             Detail.Name.Write(Name)
             Detail.Kind.Write("{LevelName} {RarityName}")
             Detail.Income.Write("EARNS {Car.Income}")
@@ -386,15 +387,16 @@ phone_cars := class(phone_view):
         if (not Card.Used?):
             set Card.Used = true
             UiShow(Card.Box, true)
-        if (New.Car <> Card.Car, Image := UiCarArt()[New.Car], Name := CarNames[New.Car]):
+        # Genau dieses Auto: Modell, Farbe, Muster, Effekte, Golden oder Diamond
+        if (New.Car <> Card.Car or New.Rarity <> Card.Rarity or New.Level <> Card.Level):
+            Card.Picture.SetImage(LookArt(New.Car * 100 + New.Rarity * 10 + New.Level))
+        if (New.Car <> Card.Car, Name := CarNames[New.Car]):
             set Card.Car = New.Car
-            Card.Picture.SetImage(Image)
             # Nur das Modell, die Marke passt nicht in lesbarer Groesse
             Card.Name.Write(PhoneModel(Name))
-        if (New.Rarity <> Card.Rarity, Panel := PhoneCards()[New.Rarity], Hex := RarityHex[New.Rarity]):
+        if (New.Rarity <> Card.Rarity, Panel := PhoneCards()[New.Rarity]):
             set Card.Rarity = New.Rarity
             Card.Panel.SetImage(Panel)
-            Card.Picture.SetTint(MakeColorFromHex(Hex))
         if (New.Level <> Card.Level):
             set Card.Level = New.Level
             UiShow(Card.Golden, if (New.Level = 1) then true else false)
@@ -413,6 +415,7 @@ phone_cars := class(phone_view):
         Card.Amount.Label.Write("x{New.Count}")
 
 phone_cell := class<unique>:
+    Car:int
     Rarity:int
     Tile:texture_block
     Picture:texture_block
@@ -441,7 +444,7 @@ phone_collection := class(phone_view):
     Fill<override>(State:phone_state):void =
         set Latest = State
         Found.Write("FOUND {State.Found}/{Cells.Length + 1}")
-        Note.Write(if (not Special?) then "x2 = HOW MANY YOU OWN NOW" else if (State.Won?) then "LAST CAR: IT IS YOURS!" else "LAST CAR: AFTER REBIRTH {FinalRebirth}")
+        Note.Write(if (not Special?) then "x2 = HOW MANY YOU OWN NOW" else if (State.Won?) then "LAST CAR: IT IS YOURS!" else if (State.GoalText <> "") then "LAST CAR: {State.GoalText}" else "LAST CAR: AFTER REBIRTH {FinalRebirth}")
         for (Index -> Cell : Cells, Level := State.Best[Index], Count := State.Counts[Index]):
             # Gesperrte Sonderfarben sagen, ab wann es sie gibt.
             Needed := RarityRebirths[Cell.Rarity] or 0
@@ -457,7 +460,9 @@ phone_collection := class(phone_view):
             if (Level <> Cell.Level or Count <> Cell.Count):
                 if (Level <> Cell.Level, Image := UiTileArt()[Cell.Rarity * 4 + Level + 1]):
                     Cell.Tile.SetImage(Image)
-                    Cell.Picture.SetTint(MakeColorFromHex(if (Level >= 0) then RarityHex[Cell.Rarity] or "FFFFFF" else PhoneShadow))
+                    Cell.Picture.SetTint(MakeColorFromHex(if (Level >= 0) then "FFFFFF" else PhoneShadow))
+                    if (Level >= 0):
+                        Cell.Picture.SetImage(LookArt(Cell.Car * 100 + Cell.Rarity * 10 + Level))
                 set Cell.Level = Level
                 set Cell.Count = Count
                 if (not Closed?):
@@ -506,9 +511,9 @@ phone_rebirth := class(phone_view):
 
     Fill<override>(State:phone_state):void =
         Open := if (State.RebirthPrice = "") then false else true
-        Title.Write(if (Open?) then "REBIRTH {State.RebirthNumber}" else "ALL REBIRTHS DONE")
-        Price.Write(if (Open?) then "{State.Cash} / {State.RebirthPrice}" else "YOU DID IT!")
-        NewShare := Max(0.0, Min(1.0, if (Open?) then State.RebirthShare else 1.0))
+        Title.Write(if (Open?) then "REBIRTH {State.RebirthNumber}" else if (State.Won?) then "ALL REBIRTHS DONE" else "FINAL GOAL: THE LAST CAR")
+        Price.Write(if (Open?) then "{State.Cash} / {State.RebirthPrice}" else if (State.Won?) then "YOU DID IT!" else State.GoalText)
+        NewShare := Max(0.0, Min(1.0, State.RebirthShare))
         if (NewShare <> Share):
             set Share = NewShare
             Bar.SetDesiredSize(vector2{X := PhBarWidth * NewShare, Y := 46.0})
@@ -659,24 +664,31 @@ car_phone := class<unique>:
     var CodeNote:string = ""
 
     CodeLine():string =
-        if (Code = "", CodeNote <> ""):
+        if (CodeNote <> ""):
             CodeNote
         else:
             var Line:string = Code
-            for (Blank := Code.Length..CheatCode.Length - 1):
+            for (Blank := Code.Length..FinalCode.Length - 1):
                 set Line = "{Line}-"
             Line
 
     TypeDigit(Digit:int):void =
         set CodeNote = ""
         set Code = "{Code}{Digit}"
-        if (Code.Length >= CheatCode.Length):
-            if (Code = CheatCode):
-                set CodeNote = "CODE OK"
-                Pressed.Signal(phone_action.Cheat)
+        # 12345 beginnt mit 1234: nach vier Ziffern gibt es das Geld, eine 5 danach bringt noch den letzten Wagen.
+        if (Code = CheatCode):
+            set CodeNote = "CODE OK"
+            Pressed.Signal(phone_action.Cheat)
+        else if (Code.Length >= FinalCode.Length):
+            if (Code = FinalCode):
+                set CodeNote = "LAST CAR IS YOURS"
+                set Code = ""
+                Pressed.Signal(phone_action.CheatFinal)
+            else if (Code.Slice[0, CheatCode.Length] = CheatCode):
+                set Code = "{Digit}"
             else:
                 set CodeNote = "WRONG CODE"
-            set Code = ""
+                set Code = ""
         if (View := Views[At]):
             View.Fill(Latest)
 
@@ -1016,7 +1028,7 @@ car_phone := class<unique>:
                 NewPicture.SetTint(MakeColorFromHex(PhoneShadow))
                 NewChip := PhoneChip("14296B")
                 UiShow(NewChip.Box, false)
-                set NewCells += array{phone_cell{Rarity := Rarity, Tile := NewTile, Picture := NewPicture, Chip := NewChip}}
+                set NewCells += array{phone_cell{Car := Car, Rarity := Rarity, Tile := NewTile, Picture := NewPicture, Chip := NewChip}}
                 Group := array:
                     UiTile(NewTile, TileX, Y + 6.0, 79.0, 92.0)
                     UiImage(NewPicture, TileX + 8.0, Y + 24.0, 63.0, 47.0)
@@ -1068,12 +1080,12 @@ car_phone := class<unique>:
             Parts(1)
         phone_upgrades{Root := canvas{Slots := Slots}, Offers := NewOffers}
 
-    # Zwei Spalten mit je vier Feldern, im letzten steht die Erklaerung. Effect passt bis etwa 22 Zeichen.
+    # Zwei Spalten mit je vier Feldern. Effect passt bis etwa 22 Zeichen.
     MakeBoosts():phone_view =
         var Slots:[]canvas_slot = array{}
-        Icons := array{CarArt.Textures.T_phone_ic_luck, CarArt.Textures.T_phone_ic_magnet, CarArt.Textures.T_phone_ic_speed, CarArt.Textures.T_phone_ic_cash, CarArt.Textures.T_phone_ic_turbo, CarArt.Textures.T_phone_ic_mystery, CarArt.Textures.T_phone_ic_party}
-        Titles := array{"LUCK x2", "CASH MAGNET", "SPEED BOOST", "CASH RUSH", "GARAGE TURBO", "MYSTERY BOOST", "SERVER PARTY"}
-        Actions := array{phone_action.BuyLuckBoost, phone_action.BuyMagnet, phone_action.BuySpeed, phone_action.BuyCash, phone_action.BuyTurbo, phone_action.BuyMystery, phone_action.BuyParty}
+        Icons := array{CarArt.Textures.T_phone_ic_luck, CarArt.Textures.T_phone_ic_magnet, CarArt.Textures.T_phone_ic_speed, CarArt.Textures.T_phone_ic_cash, CarArt.Textures.T_phone_ic_turbo, CarArt.Textures.T_phone_ic_mystery, CarArt.Textures.T_phone_ic_party, CarArt.Textures.T_phone_ic_bomb}
+        Titles := array{"LUCK x2", "CASH MAGNET", "SPEED BOOST", "CASH RUSH", "GARAGE TURBO", "MYSTERY BOOST", "SERVER PARTY", "CASH BOMB"}
+        Actions := array{phone_action.BuyLuckBoost, phone_action.BuyMagnet, phone_action.BuySpeed, phone_action.BuyCash, phone_action.BuyTurbo, phone_action.BuyMystery, phone_action.BuyParty, phone_action.BuyBomb}
         NewOffers := for (Index -> Title : Titles, Icon := Icons[Index], Action := Actions[Index], Column := Mod[Index, 2], Row := Quotient[Index, 2]):
             X := 72.0 + PhRowSplit * Column
             Y := 160.0 + PhWideStep * Row
@@ -1089,9 +1101,6 @@ car_phone := class<unique>:
                 UiText(NewPrice.Block, X + 134.0, Y + 105.0, 0.0)
                 PhoneSpot(BuyButton, X + 462.0, Y + 33.0, 148.0, 74.0)
             phone_boost{Effect := NewEffect, Price := NewPrice, Buy := BuyButton}
-        set Slots += array:
-            UiText(PhoneLabel("Prices rise when you buy", PhText, "FFFFFF"), 1022.0, 646.0, 0.5)
-            UiText(PhoneLabel("A rebirth resets the prices", PhText, "FFFFFF"), 1022.0, 690.0, 0.5)
         phone_boosts{Root := canvas{Slots := Slots}, Offers := NewOffers}
 
     MakeRebirth():phone_view =

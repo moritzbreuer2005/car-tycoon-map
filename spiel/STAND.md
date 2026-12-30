@@ -1,4 +1,15 @@
-# AKTUELL 30.12.2026, 06:00: fuenfter Stand in UEFN, gebaut (SUCCESS), gespeichert, 341 Teile gueltig, IM SPIEL NICHT GETESTET
+# AKTUELL 30.12.2026, 06:35: sechster Stand in UEFN, gebaut (SUCCESS), gespeichert, 392 Teile gueltig, IM SPIEL NICHT GETESTET
+- VOR DEM VEROEFFENTLICHEN: CheatsOn auf false. Codes: 1234 = 1T Geld, 12345 = letzter Wagen und Schlusstrailer (das Geld kommt mit, weil 12345 mit 1234 anfaengt).
+- Nach 28_fill.py, 26_ads.py, 26b_adinfo.py, 47b_end_cams.py, 57b_party.py oder 40b_convoy2.py muss neu verbunden werden: 51_wire_hulls.py, 51b_wire_end.py, 51c_wire_party.py. Diese Felder fehlen noch in 50_wire_map.py.
+- Neue Materialien/Texturen: erst nach Speichern und Kopieren des Codes kommen sie beim Bauen in die Liste fuer Verse.
+- Nach JEDEM Modellimport 18_lods.py, bis "offen: 0". Das fehlte beim Platz (graue Bloecke, kaputte Palmen).
+- Infoschild je Ausstellauto: Modell CarSign, P#_AdFace_i (MI_look_nnn ueber LookPaint), P#_AdInfo_i (ShowAdInfo). Im Editor steht dort ein Platzhalterbild.
+- Party: Snd_Party (sounds/make_party.py, Lautstaerke 1.7), 4 Discokugeln, 8 Konfettigeraete. Cash Bomb (car_boost.Bomb, BombUntil): Geld x2 fuer alle, 3 min, multipliziert mit Cash Rush.
+- Konvoi: Convoy_Btn2 gegenueber. Ziel ab Rebirth 5: GoalLine/GoalShare, HUD ShowGoal, Rebirth-Seite im Handy.
+- Schlusstrailer: PlayEnding, Abspann mit KEEP PLAYING (30 s, dann von selbst). X-Logo abschaltbar: CreditIcon in car_intro.verse. Handles sind in Epics Regeln weder erlaubt noch verboten.
+- Bilder der echten Autos: look_build.py, scripts/90_look.py, 19b_look_tex.py, 11b_look_mat.py.
+
+# Vorher 30.12.2026, 06:00: fuenfter Stand in UEFN, gebaut (SUCCESS), gespeichert, 341 Teile gueltig, IM SPIEL NICHT GETESTET
 Grundlage: Fassung von vex 05:40 (sicherung_verse/uebernommen_0540), per git merge-file mit den Sonderautos zusammengefuehrt. Vor dem Kopieren nach Content IMMER mit der letzten uebernommenen Fassung vergleichen.
 - VOR DEM VEROEFFENTLICHEN: CheatsOn auf false (gen_tables.py; Code 1234 im Handy gibt 1T Geld).
 - SM_PlotBuild lebt nur in UEFN (vex und 63_schild_drehen.py haben es dort geaendert). NIE aus models/out neu importieren. Sicherung vor dem Drehen: sicherung_modelle/SM_PlotBuild_vex_0540.uasset.

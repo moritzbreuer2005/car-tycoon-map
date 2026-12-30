@@ -22,6 +22,7 @@ car_sounds := class(creative_device):
     @editable Rebirth:audio_player_device = audio_player_device{}
     @editable Gift:audio_player_device = audio_player_device{}
     @editable ConvoyHorn:audio_player_device = audio_player_device{}
+    @editable Party:audio_player_device = audio_player_device{}
     @editable ConvoyDone:audio_player_device = audio_player_device{}
     @editable RaceBeep:audio_player_device = audio_player_device{}
     @editable RaceGo:audio_player_device = audio_player_device{}
@@ -60,6 +61,7 @@ car_sounds := class(creative_device):
 
     # Die Hupe hoeren alle: im Manager fuer jeden Spieler einmal rufen.
     ConvoyHornFor(Agent:agent):void = ConvoyHorn.Play(Agent)
+    PartyFor(Agent:agent):void = Party.Play(Agent)
     ConvoyDoneFor(Agent:agent):void = ConvoyDone.Play(Agent)
 
     # Rennen

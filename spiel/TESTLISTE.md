@@ -3,6 +3,18 @@
 Pro Punkt reicht "geht" oder "geht nicht" + kurz was passiert, am besten mit Clip.
 Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 
+## Neu am 30.12., 06:35 (zuerst testen)
+A1. Auto Pull ganz am Anfang mit wenig Geld anmachen: wartet es, bis Geld und Garage da sind, und kann man weiter alles drücken?
+A2. Zwei Slots: nur Fäuste und Handy?
+A3. Auf die Ausstellautos und die Ferraris springen: steht man oben?
+A4. Rennen mit Controller: A/X, LB, LT und RT schalten?
+A5. My Cars: ist auf jedem Bild genau dein Auto mit Farbe, Muster und Effekt?
+A6. Auto vorne ausstellen: zeigt das Schild daneben Bild, Name, Geld pro Sekunde und Verkaufswert? Alles im Rahmen?
+A7. Server Party und Cash Bomb kaufen (zu zweit): laut genug, Konfetti, Discokugeln, bekommen beide den Bonus, hört beides nach 3 min auf?
+A8. Golden Convoy: gehen beide Knöpfe?
+A9. Code 12345: Auto da, Schlusstrailer, Abspann, KEEP PLAYING, danach normal weiter?
+A10. Rebirth 5: erscheint links das Feld FINAL GOAL, zählt es bei jedem gekauften Container?
+
 ## Neu im fünften Stand (zuerst in UEFN die Änderungen übertragen und das Spiel neu starten)
 Tipp: Im Handy unter Settings den Code 1234 eingeben, das gibt viel Geld zum Testen.
 1. Handy: 2 Minuten lang alle Seiten mehrmals wechseln, auch auf leere Stellen klicken. Reagiert danach noch jeder Knopf? Wenn nicht: welche Seite, was war der letzte Klick?
