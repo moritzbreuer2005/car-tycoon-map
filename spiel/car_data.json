@@ -1,0 +1,40 @@
+{
+  "note": "Single source for Verse tables, economy check and card designs. IDs are saved for players: after publishing never renumber, only append.",
+  "rarities": [
+    {"name": "Common",    "color": "FFFFFF", "income": 1.0,  "weight": 50.0, "luck_power": 0.0},
+    {"name": "Rare",      "color": "3FA9FF", "income": 1.35, "weight": 28.0, "luck_power": 0.0},
+    {"name": "Epic",      "color": "A349FF", "income": 2.2,  "weight": 14.0, "luck_power": 0.1},
+    {"name": "Legendary", "color": "FFB400", "income": 3.7,  "weight": 6.0,  "luck_power": 0.2},
+    {"name": "Mythic",    "color": "FF3B3B", "income": 6.3,  "weight": 2.0,  "luck_power": 0.3}
+  ],
+  "series": [
+    {"name": "Street", "color": "5FBF3F", "weight": 100.0, "luck_power": 0.0, "prices": [600, 1000, 2000, 4000, 8000],          "timers": [6, 10, 15, 20, 28],  "first_find": [120, 200, 400, 800, 1600]},
+    {"name": "Drift",  "color": "FF6FC8", "weight": 2.0,   "luck_power": 1.5, "prices": [9000, 16000, 32000, 60000, 120000],   "timers": [15, 22, 30, 38, 45], "first_find": [2400, 3600, 6000, 10000, 18000]},
+    {"name": "Sport",  "color": "2F7BFF", "weight": 0.2,   "luck_power": 2.0, "prices": [45000, 75000, 140000, 260000, 480000], "timers": [30, 38, 45, 52, 60], "first_find": [6000, 9000, 16000, 28000, 50000]}
+  ],
+  "cars": [
+    {"id": 0, "series": 0, "name": "Folkswaggon Gulf",     "income": 6},
+    {"id": 1, "series": 0, "name": "Nitsubishi Lanzer",    "income": 7},
+    {"id": 2, "series": 0, "name": "Folfo Brick 240",      "income": 8},
+    {"id": 3, "series": 0, "name": "Fjord Mustard",        "income": 9},
+    {"id": 4, "series": 1, "name": "Hondo Slideways",      "income": 54},
+    {"id": 5, "series": 1, "name": "Mazduh RX-Ate",        "income": 60},
+    {"id": 6, "series": 1, "name": "Nizzan Skylime",       "income": 68},
+    {"id": 7, "series": 2, "name": "Porsh Carreirra",      "income": 190},
+    {"id": 8, "series": 2, "name": "Lambogreeny Huracoon", "income": 215},
+    {"id": 9, "series": 2, "name": "Ferrooni Testarosti",  "income": 240}
+  ],
+  "start_cash": 1000,
+  "start_car": 0,
+  "garages":  {"prices": [0, 1000, 5000, 20000, 100000, 600000], "rebirth": [0, 0, 0, 0, 1, 2]},
+  "truck":    {"luck": [1, 2, 4, 8, 15, 30], "prices": [0, 5000, 125000, 1000000, 9000000, 60000000], "rebirth": [0, 0, 0, 1, 2, 3]},
+  "track":    {"slots": [10, 20, 30, 40, 50, 60], "prices": [0, 6000, 40000, 400000, 4000000, 30000000], "rebirth": [0, 0, 0, 1, 2, 3]},
+  "seats":    {"bonus_percent": 5, "prices": [0, 10000, 40000, 150000, 500000, 2000000, 7000000, 25000000, 160000000]},
+  "rebirth":  {"prices": [500000, 4000000, 25000000, 150000000, 1000000000], "bonus_percent": 25},
+  "merge":    {"cars_needed": 3, "factors": [1, 3, 10], "names": ["", "Golden", "Diamond"], "rebirth": 1},
+  "pity":     {"legendary": 50, "mythic": 100},
+  "lap_seconds": 10.0,
+  "visible_cars": 12,
+  "offline_hours": 8,
+  "offline_percent": 50
+}

@@ -1,0 +1,5 @@
+a=al()["Mess_1"]; out+=await set_options(a,{"ShowBorder":"False","Text":"$128.4K","Font":'(FontObject="/FortUILibrary/Fonts/Burbank.Burbank",FontTypeface="Medium")'})
+for o in await options(a,"Font"): out.append(o['currentValue']+" // "+" ; ".join(v['value'] for v in o['allowedValues'])[:900])
+a.set_actor_location(V(0,-5000,330),False,False); a.set_actor_location(V(0,-5000,300),False,False)
+for c in a.get_components_by_class(unreal.ActorComponent): out.append(c.get_class().get_name()+" "+c.get_name())
+"\n".join(out)

@@ -1,0 +1,345 @@
+# Zehn eigene Autos. Nur die Namen sind Witze; Formen allgemein gehalten, ohne Logos und Erkennungszeichen.
+# Karosserie: runde Querschnitte entlang x mit echten Radausschnitten, abgerundete Enden, gewoelbte Kabine. Weiche Normalen macht geo.smooth.
+from geo import *
+P="Paint"; ZB=24; US=(0,.3,.74,1)
+def mono(S,x):
+    # glatte Kurve durch die Stuetzstellen ohne Ueberschwingen (monoton kubisch)
+    n=len(S)
+    if x<=S[0][0]: return S[0]
+    if x>=S[-1][0]: return S[-1]
+    i=next(k for k in range(n-1) if x<=S[k+1][0]+1e-9); h=S[i+1][0]-S[i][0]; t=(x-S[i][0])/h; o=[x]
+    for c in range(1,len(S[0])):
+        d=lambda k:(S[k+1][c]-S[k][c])/(S[k+1][0]-S[k][0])
+        def m(k):
+            if k==0: return d(0)
+            if k==n-1: return d(n-2)
+            a,b=d(k-1),d(k); return 0 if a*b<=0 else 2*a*b/(a+b)
+        o.append(S[i][c]*(2*t**3-3*t*t+1)+m(i)*h*(t**3-2*t*t+t)+S[i+1][c]*(3*t*t-2*t**3)+m(i+1)*h*(t**3-t*t))
+    return tuple(o)
+SH=[(-.5,.945),(0,.95),(.12,.985),(.42,1.0),(.75,.99),(1,.96),(2,.96)]
+smax=lambda a,b,k=5:max(a,b)+k*math.log(1+math.exp(-abs(a-b)/k))-0
+class Body:
+    # Masse der Karosserie: Y(x,z) = halbe Breite, Z(x,y) = Hoehe der Oberseite, E(...) = Rundung der Enden
+    def __init__(s,L,W,st,wb,r,taper,crown,swell,nose,tail):
+        s.h=L/2; s.w=W/2; s.S=[(x*s.h,a,b,k) for x,a,b,k in st]; s.r=r; s.R=r+6; s.c=wb/2; s.taper=taper; s.crown=crown; s.sw=swell; s.nose=nose; s.tail=tail; s.y0=s.w-swell
+    def base(s,x):
+        _,zs,zt,k=mono(s.S,x)
+        for c in(-s.c,s.c):
+            d=abs(x-c); q=s.R+9
+            if d<q+12: zs=smax(zs,s.r+math.sqrt(max(0,q*q-d*d)),4)
+        return zs,max(zt,zs+1.5),zt,k
+    def swell(s,x): return sum(s.sw*math.exp(-((x-c)/(s.R*1.1))**2) for c in(-s.c,s.c))
+    def Y(s,x,z):
+        zs,_,_,k=s.base(x); return s.y0*k*mono(SH,(z-ZB)/(zs-ZB))[1]+s.swell(x)
+    def sec(s,x,zb=ZB,inset=0):
+        # halber Querschnitt von unten nach oben, 8 Punkte
+        zs,ze,zt,k=s.base(x); o=[]
+        for u in US: z=zb+(zs-zb)*u; o.append((s.Y(x,z),z))
+        yt=s.y0*k*s.taper+s.swell(x)*.6; a=o[-1]; o.append((a[0]*.25+.5*(a[0]*.985)+yt*.25-.4,zs*.25+.5*(zs+(ze-zs)*.8)+ze*.25)); o.append((yt,ze)); zc=min(ze,zt)+s.crown; o.append((yt*.52,zc-s.crown*.22)); o.append((0,zc))
+        if inset:
+            lim=.16*(zs-zb)
+            f=(.55,.08,-.1,-.4,-.55,-.62,-.62,-.62); o=[(max(0,y-inset*min(1,y/18)),z+min(lim,inset*q)) for (y,z),q in zip(o,f)]
+        return o
+    def Z(s,x,y):
+        p=s.sec(x)[3:]; y=abs(y)
+        for a,b in zip(p,p[1:]):
+            if b[0]<=y<=a[0]: return a[1]+(b[1]-a[1])*(a[0]-y)/max(1e-6,a[0]-b[0])
+        return p[0][1]
+    def E(s,x,y,z):
+        g=1 if x>0 else -1; x0=s.c+s.R+1; t=(abs(x)-x0)/(s.h-x0)
+        if t<=0: return (x,y,z)
+        e=t*t*(3-2*t); bow,lean=s.nose if g>0 else s.tail; q=max(0,min(1,(z-ZB)/45))
+        return (x-g*e*(bow*(y/s.w)**2+lean*q*q),y,z)
+    def ends(s,g):
+        # Stationen eines Endes von innen nach aussen: (x, Einzug)
+        a=s.c+s.R; n=max(1,round((s.h-13-a)/34)); return [(g*(a+(s.h-13-a)*i/n),0) for i in range(n)]+[(g*(s.h-d),i) for d,i in((13,0),(5,2.8),(0,10.5))]
+    def xf(s,g,y,z,off=0):
+        # Punkt der Vorder- (g=1) oder Rueckseite an der Stelle y,z
+        prev=None
+        for x,i in reversed(s.ends(g)):
+            q=s.sec(x,ZB,i); zz=max(q[0][1],min(q[3][1],z))
+            for a,b in zip(q[:3],q[1:4]):
+                if a[1]<=zz<=b[1]+1e-6: ys=a[0]+(b[0]-a[0])*(zz-a[1])/max(1e-6,b[1]-a[1]); break
+            if abs(y)<=ys:
+                if prev: t=(abs(y)-prev[1])/max(1e-6,ys-prev[1]); x=prev[0]+(x-prev[0])*t
+                p=s.E(x,y,z); return (p[0]+g*off,y,z)
+            prev=(x,ys)
+        p=s.E(x,y,z); return (p[0],y+math.copysign(off,y),z)
+def wheel(m,x,s,y,r,rim,n,kind="i",N=20):
+    # y = Aussenseite des Reifens, s = Seite. Reifen mit runder Schulter, vertiefte Felge, plastische Speichen
+    Y=lambda d:y+s*d; A=[2*math.pi*i/N for i in range(N)]; pt=lambda a,q,d:(x+q*math.cos(a),Y(d),r+q*math.sin(a)); q0=r*.71
+    prof=[(q0-1.8,-4,None),(q0+.6,.2,rim),(r-2,0,"tread"),(r,-2.5,None),(r,-25,"black")]
+    prof=[prof[0],prof[1],prof[2],prof[4]]
+    for (ra,da,_),(rb,db,c) in zip(prof,prof[1:]):
+        for i in range(N):
+            a,b=A[i],A[(i+1)%N]; e=a+math.pi/N; o=(math.cos(e)*(da-db),s*(rb-ra),math.sin(e)*(da-db)); m.quad(pt(a,ra,da),pt(b,ra,da),pt(b,rb,db),pt(a,rb,db),c,o)
+    m.face([pt(a,q0-1.6,-4) for a in A[::2]],"dark",(0,s,0)); pass
+    # Speichen: aussen schmal, zur Mitte breit, Mitte steht etwas vor
+    for k in range(n):
+        a=2*math.pi*k/n+.3; U=(math.cos(a),math.sin(a)); V=(-U[1],U[0]); g=lambda u,v,d:(x+U[0]*u+V[0]*v,Y(d),r+U[1]*u+V[1]*v)
+        wi,wo=(r*.1,r*.075) if kind=="i" else (r*.12,r*.05); wi*=min(1,6/n+.25); wo*=min(1.5,7/n)
+        for v0,v1 in(((0,0),) if kind=="i" else ((-.35,-1.9),(.35,1.9))):
+            a0,a1,b1,b0=g(r*.1,v0*wi-wi,1.4),g(r*.1,v0*wi+wi,1.4),g(q0,v1*wo*1.6+wo,-.6),g(q0,v1*wo*1.6-wo,-.6); m.quad(a0,a1,b1,b0,rim,(0,s,0))
+    for i in range(6): a,b=2*math.pi*i/6,2*math.pi*(i+1)/6; m.quad(pt(a,r*.2,1.2),pt(b,r*.2,1.2),pt(b,0,3.6),pt(a,0,3.6),rim,(0,s,0))
+def car(L,W,st,cab,wb,r=35,rim="steel",spokes=5,flare=None,skirt="dark",extra=(),taper=.84,crown=3.5,nose=(13,5),tail=(9,4),kind="i",cp=-.8,bow=5,trim="black"):
+    # st: [(x -1..1, Schulterhoehe, Hoehe Mitte, Breitenfaktor)] von hinten nach vorn
+    m=M(); B=Body(L,W,st,wb,r,taper,crown,5 if flare=="paint" else 2.5,nose,tail); R=B.R; c=B.c
+    NA=8; ar=lambda c0:[(c0-R*math.cos(math.pi*k/NA),r+R*math.sin(math.pi*k/NA),0) for k in range(NA+1)]
+    nm=max(3,round((2*c-2*R)/50)); mid=[(-c+R+(2*c-2*R)*i/nm,ZB,0) for i in range(nm+1)]
+    parts=[[(x,ZB,i) for x,i in reversed(B.ends(-1))],ar(-c),mid,ar(c),[(x,ZB,i) for x,i in B.ends(1)]]
+    for pi,pa in enumerate(parts):
+        G=[]
+        for x,zb,i in pa: G.append([(x,y,z) for y,z in B.sec(x,zb,i)])
+        for A,D in zip(G,G[1:]):
+            for j in range(7):
+                for s in(1,-1):
+                    q=[B.E(p[0],s*p[1],p[2]) for p in(A[j],D[j],D[j+1],A[j+1])]; dx=D[j][0]-A[j][0]; o=((A[j][2]-D[j][2])*(j>3)+(A[j][1]-D[j][1])*(j<=3),dx*s*(1 if j<3 else .6 if j<5 else .05),0 if j<3 else dx); m.quad(*q,"white",o,P)
+            a,b=[B.E(p[0],p[1],p[2]) for p in(A[0],D[0])]
+            if pi%2==0: m.quad(a,b,(b[0],-b[1],b[2]),(a[0],-a[1],a[2]),"black",(0,0,-1))
+        if pi in(0,4):
+            # Abschluss vorn und hinten, gewoelbt
+            g=1 if pi==4 else -1; F=G[-1] if g>0 else G[0]; f=(-1,-.5,.5,1)
+            for j in range(7):
+                for a,b in zip(f,f[1:]): p,q=F[j],F[j+1]; m.quad(*[B.E(v[0],v[1]*t,v[2]) for v,t in((p,a),(p,b),(q,b),(q,a))],"white",(g,0,.05),P)
+        if pi%2:
+            c0=c if pi==3 else -c
+            for s in(1,-1):
+                yi=s*(B.w*.73)
+                for A,D in zip(G,G[1:]):
+                    a,b=A[0],D[0]; e=((a[0]+b[0])/2-c0,0,(a[2]+b[2])/2-r); m.quad((a[0],s*a[1],a[2]),(b[0],s*b[1],b[2]),(b[0],yi,b[2]),(a[0],yi,a[2]),"black",(-e[0],0,-e[2]))
+                m.face([(q[0][0],yi,q[0][2]) for q in G],"black",(0,s,0))
+                yw=max(B.Y(x,r+R*.7) for x in(c0-R*.7,c0,c0+R*.7)); wheel(m,c0,s,s*(yw-2),r,rim,spokes,kind)
+                if flare and flare!="paint":
+                    # angesetzte Kotfluegelverbreiterung
+                    O=[]
+                    for k in range(NA+1):
+                        t=math.pi*k/NA; u=lambda q,y:(c0-q*math.cos(t),s*y,r+q*math.sin(t)); y=B.Y(c0-R*math.cos(t),r+R*math.sin(t)); O.append((u(R-1,y-6),u(R-.5,y+4.5),u(R+4,y+4.5),u(R+10,y-1),(-math.cos(t),math.sin(t))))
+                    for A,D in zip(O,O[1:]):
+                        n=A[4]; m.quad(A[1],D[1],D[2],A[2],flare,(0,s,0)); m.quad(A[2],D[2],D[3],A[3],flare,(n[0],s,n[1]))
+    # Kabine als gewoelbte Haube: Glas, Holme und Dach in einer Flaeche
+    x0,x1,x2,x3=[v*B.h for v in cab[:4]]; z1=cab[4]; a,b=B.w*taper*.975,B.w*.665; bm=.02
+    col=[(-1.05,0),(-1.03,.42),(-1,.74),(-.96,.9),(-.88,.98),(cp,1),(bm-.045,1.015),(bm+.045,1.015),(.88,.99),(.955,.93),(1,.8),(1.045,.43),(1.06,0)]
+    gl=lambda j:"glass" if j in(0,1,5,7,10,11) else None
+    def pt(j,v,dz=0,ins=0):
+        px,q=col[j]; t=(px+1)/2; X0=x0+(x3-x0)*t; X1=x1+(x2-x1)*t; k=4*v*(1-v)*bow; y0,y1=a*q,b*q; x=X0+(X1-X0)*v+k*px*(1-.5*q); y=y0+(y1-y0)*v+k*.75*q
+        cx=(x1+x2)/2; zb=B.Z(max(-B.h+2,min(B.h-2,X0)),y0)-3; z=zb+(z1-zb)*v+dz
+        if ins: ix=min(ins,(x2-x1)*.3); x=x+(ix if x<cx else -ix)*min(1,abs(x-cx)/20)*(.5+.5*min(1,abs(px))); y=max(0,y-ins*(q>0)) if q else 0
+        return (x,y,z)
+    LV=[(0,0,0),(.45,0,0),(.92,0,0),(1,.4,.7),(1,3.8,5.5),(1,7,24)]
+    G=[[pt(j,*l) for j in range(13)] for l in LV]; mc=((x0+x3)/2,0,z1-60)
+    for k,(A,D) in enumerate(zip(G,G[1:])):
+        for j in range(12):
+            for s in(1,-1):
+                q=[(p[0],s*p[1],p[2]) for p in(A[j],A[j+1],D[j+1],D[j])]; mm=[sum(p[i] for p in q)/4 for i in range(3)]; o=(mm[0]-(x1+x2)/2,mm[1]*2,mm[2]-z1+(20 if k<3 else 120)); g=gl(j) if k<2 else None
+                m.quad(*q,g or "white",o,"Pal" if g else P)
+    T=G[-1]
+    for j in range(12): m.quad(T[j],T[j+1],(T[j+1][0],-T[j+1][1],T[j+1][2]),(T[j][0],-T[j][1],T[j][2]),"white",(0,0,1),P)
+    X=dict(m=m,S0=B.sec(B.h,ZB,10.5)[3][1]-3,B=B,h=B.h,w=B.w,z1=z1+7,cab=(x0,x1,x2,x3,z1),T=T)
+    for s in(-1,1):
+        # Spiegel, Tuerfugen, Griff, Schweller
+        xm=x3-20; ym=B.Y(xm,B.base(xm)[0]); zm=B.base(xm)[0]+4; L_=[[(xm+dx,s*(ym+7+dy*k*8.5),zm+7+dz*k*6.5) for dy,dz in((-1,-.45),(-1,.45),(-.5,1),(.55,1),(1,.35),(1,-.35),(.5,-1),(-.5,-1))] for dx,k in((-6,.92),(1,1),(7,.5))]; m.rings(L_,"white",P,top="white",bot="white")
+        for xd in((x0+x3)/2-8+(x3-x0)*bm,x3-14):
+            zs=B.base(xd)[0]; Zs=[32,50,zs-6,zs+1]
+            for p,q in zip(Zs,Zs[1:]): m.quad(*[(xd+e,s*(B.Y(xd,min(z,zs))+1),z) for e,z in((-.9,p),(.9,p),(.9,q),(-.9,q))],"ink",(0,s,0))
+        xg=(x0+x3)/2+8; zs=B.base(xg)[0]-12; m.box(xg,s*(B.Y(xg,zs)+.6),zs,17,3,3.4,"ink",bottom=False)
+        if skirt:
+            xa,xb=-c+R+3,c-R-3; xs=[xa+(xb-xa)*i/3 for i in range(4)]; K=[[(x,s*(B.Y(x,26)-5),14),(x,s*(B.Y(x,26)+2.5),15),(x,s*(B.Y(x,26)+3.5),26),(x,s*(B.Y(x,34)-.5),32)] for x in xs]
+            for A,D in zip(K,K[1:]):
+                for j,o in((0,(0,.2*s,-1)),(1,(0,s,0)),(2,(0,s,.8))): m.quad(A[j],D[j],D[j+1],A[j+1],skirt,o)
+            for A,o in((K[0],-1),(K[-1],1)): m.face(A,skirt,(o,0,0))
+    for f in extra: f(X)
+    return m
+# ---- Anbauteile. Alle bekommen dieselben Masse (X)
+def path(X,g,z,wrap):
+    # Umriss der Stossstange in der Hoehe z: von einer Seite um das Ende herum zur anderen, dazu die Aussenrichtung
+    B=X["B"]; q=[]
+    for x,i in B.ends(g):
+        if abs(x)<B.c+B.R+wrap[0]: continue
+        s=B.sec(x,ZB,i); zz=max(s[0][1],z); y=s[0][0]
+        for a,b in zip(s[:3],s[1:4]):
+            if a[1]<=zz<=b[1]: y=a[0]+(b[0]-a[0])*(zz-a[1])/(b[1]-a[1])
+        q.append(B.E(x,y,z)[:2])
+    ye=q[-1][1]; q+=[B.E(g*B.h,ye*t,z)[:2] for t in(.6,.25)]
+    q=q+[(x,-y) for x,y in q[::-1]]; N=[]
+    for i in range(len(q)):
+        a,b=q[max(0,i-1)],q[min(len(q)-1,i+1)]; d=unit((b[0]-a[0],b[1]-a[1],0)); n=(d[1],-d[0]) if (d[1]*g>0 or (abs(d[1])<1e-3 and d[0]*q[i][1]<0)) else (-d[1],d[0]); N.append(n if n[0]*g+n[1]*q[i][1]/B.w>=0 else (-n[0],-n[1]))
+    return q,N
+def sweep(X,g,prof,c,slot="Pal",wrap=(2,)):
+    # Profil [(Abstand nach aussen, z)] entlang des Umrisses
+    m=X["m"]; zm=sum(p[1] for p in prof)/len(prof); q,N=path(X,g,zm,wrap); R=[[(p[0]+n[0]*o,p[1]+n[1]*o,z) for o,z in prof] for p,n in zip(q,N)]
+    for A,D,n in zip(R,R[1:],N):
+        for j in range(len(prof)-1):
+            (o0,z0),(o1,z1)=prof[j],prof[j+1]; m.quad(A[j],D[j],D[j+1],A[j+1],c,(n[0]*(z1-z0),n[1]*(z1-z0),o0-o1),slot)
+    for A,s in((R[0],1),(R[-1],-1)): m.face(A,c,(-g,s*.01,0),slot)
+def bump(c="dark",z=18,h=17,out=6,back=True,slot="Pal"):
+    return lambda X:[sweep(X,g,[(-4,z),(out-.5,z+1.5),(out,z+h-3),(-4,z+h)],c,slot) for g in((1,-1) if back else (1,))]
+def lip(c="dark",out=12,top=27): return lambda X:sweep(X,1,[(-6,14),(out*.7,12.5),(out*.7,15.5),(-3,19),(-6,top)] if top>20 else [(-6,13),(out*.7,11.5),(out*.7,14.5),(-6,top)],c,wrap=(6,))
+def patch(X,g,pts,off,c,rim=0,dome=0):
+    # Umriss [(y,z)] auf die Vorder- oder Rueckseite gelegt, off = Abstand, rim = sichtbare Dicke
+    B,m=X["B"],X["m"]; F=[B.xf(g,y,z,off) for y,z in pts]; n=len(F); y0,z0=sum(p[0] for p in pts)/n,sum(p[1] for p in pts)/n; C=B.xf(g,y0,z0,off+dome); C=(C[0],C[1],C[2])
+    if g*C[0]<g*sum(f[0] for f in F)/n: C=(sum(f[0] for f in F)/n+g*dome,y0,z0)
+    for i in range(n):
+        a,b=F[i],F[(i+1)%n]; m.quad(a,b,C,C,c,(g,0,0))
+        if rim: k=lambda p:(p[0]-g*rim,p[1],p[2]); m.quad(a,b,k(b),k(a),c,(0,(a[1]+b[1])/2-y0,(a[2]+b[2])/2-z0))
+def panel(X,g,b,z,h,off,c,rim=4,nc=4,r=3):
+    # breites Feld ueber die Mitte (Grill, Heckblende), folgt der Woelbung
+    B,m=X["B"],X["m"]; ys=[-b+2*b*i/nc for i in range(nc+1)]; T=[]
+    for i,y in enumerate(ys): e=r if i in(0,nc) else 0; T.append((B.xf(g,y,z+e,off),B.xf(g,y,z+h-e,off)))
+    k=lambda p:(p[0]-g*rim,p[1],p[2])
+    if not rim: [m.quad(A[0],D[0],D[1],A[1],c,(g,0,0)) for A,D in zip(T,T[1:])]; return
+    for A,D in zip(T,T[1:]): m.quad(A[0],D[0],D[1],A[1],c,(g,0,0)); m.quad(A[1],D[1],k(D[1]),k(A[1]),c,(0,0,1)); m.quad(A[0],D[0],k(D[0]),k(A[0]),c,(0,0,-1))
+    for A,s in((T[0],-1),(T[-1],1)): m.quad(A[0],A[1],k(A[1]),k(A[0]),c,(0,s,0))
+def grille(z,h,k,c="black",bars=0,bc="steel"):
+    def f(X):
+        b=X["w"]*k; panel(X,1,b+2.5,z-2.5,h+5,1.7,"dark" if c=="black" else c); panel(X,1,b,z,h,2.7,c,0)
+        for i in range(bars): panel(X,1,b-1,z+h*(i+1)/(bars+1)-1,2,3.8,bc,0,4,0)
+    return f
+def shape(kind,y,z,a,b,s):
+    if kind=="round": return [(y+a/2*math.cos(t),z+a/2*math.sin(t)) for t in(2*math.pi*i/12 for i in range(12))]
+    return [(y+u,z+v) for u,v in rr(a,b,min(a,b)*.27,1)]
+def skin(X,x,y):
+    # Hoehe der fertigen Karosserie an der Stelle x,y (senkrecht von oben)
+    z=0
+    for a,b,c,n,_,sl in X["m"].t:
+        if sl!=P or n[2]<.05 or not(min(a[0],b[0],c[0])<=x<=max(a[0],b[0],c[0])) or not(min(a[1],b[1],c[1])<=y<=max(a[1],b[1],c[1])): continue
+        d=[(q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0]) for p,q in((a,b),(b,c),(c,a))]
+        if min(d)>=-1e-6 or max(d)<=1e-6: z=max(z,a[2]-(n[0]*(x-a[0])+n[1]*(y-a[1]))/n[2])
+    return z
+def lights(kind,z,k=.62,a=16,b=12,n=1,rim="dark",c="Lwhite"):
+    # kind rect | round | hood (liegt auf der Haube) | pop (aufgeklappt)
+    def f(X):
+        m,B=X["m"],X["B"]; w=X["w"]
+        for s in(-1,1):
+            for i in range(n):
+                y=s*(w*k-i*(a+7))
+                if kind in("rect","round"): patch(X,1,shape(kind,y,z,a+6,b+6,s),1.8,rim,4); patch(X,1,shape(kind,y,z,a,b,s),3,c,0,1.2)
+                if kind=="hood":
+                    # Tropfenform auf der Schraege, dunkler Rand darunter; in Streifen, damit sie der Woelbung folgt
+                    x1=B.xf(1,abs(y)+a*.35,X["S0"])[0]-9; x0=x1-b*1.15; lo=[-.15,-.55,-.66,-.6,-.45,-.28]; hi=[.05,.5,.62,.56,.4,.16]
+                    for g_,up,cc in((1.2,1.6,"black"),(1,3.2,c)):
+                        def q(j,v):
+                            xx=x1-((1-j/5-.5)*g_+.5)*(x1-x0); e=(lo[j]+(hi[j]-lo[j])*v-0)*g_*a*.8; yy=min(abs(y)+e,B.sec(xx)[4][0]); return (xx-4,s*yy,skin(X,xx-4,s*yy)+up)
+                        for j in range(5):
+                            for v in(0,.34,.67): m.quad(q(j,v),q(j+1,v),q(j+1,v+.33),q(j,v+.33),cc,(0,0,1))
+                if kind=="pop":
+                    x=X["h"]-31; zb=B.Z(x,y)-5; m.rbox(x,y,zb,25,a+7,b+9,"white",4,slot=P,tb=5,bottom=False); m.box(x+12,y,zb+4.5,3,a+1,b+1.5,"black",bottom=False); m.box(x+13.4,y,zb+6,3,a-3,b-1.5,c,bottom=False)
+    return f
+def tail(kind,z,k=.6,a=26,b=12,n=1,pl=True):
+    def f(X):
+        w=X["w"]; kk=min(k,(X["B"].sec(-X["h"],ZB,10.5)[2][0]+3-a/2)/w)
+        panel(X,-1,w*kk+a/2+3,z-b/2-3,b+6,1.1,"black",3,5)
+        if kind=="bar": panel(X,-1,w*kk+a/2-1,z-b/2,b,2.4,"Lred",0,5,2)
+        else:
+            for s in(-1,1):
+                for i in range(n): y=s*(w*kk-i*(a+5)); patch(X,-1,shape(kind,y,z,b+2 if kind=="round" else a,b,s),2.4,"Lred",0,.8)
+        if kind=="rect" and pl: panel(X,-1,17,z-5,10,3.6,"cream",0,1,1)
+    return f
+def plate(z): return lambda X:(panel(X,-1,22,z-2,14,1.4,"black",0,1,1),panel(X,-1,19,z,10,2.9,"cream",0,1,1))
+def foil(m,x,z,d,y0,y1,c,slot,t=5.5):
+    # Fluegelprofil: vorn rund, hinten duenn und etwas hoch
+    pr=[(.5,.1),(.46,.62),(.2,1),(-.2,1.0),(-.5,1.25),(-.5,.95),(-.1,.25),(.3,-.15)]; A,B=[[(x+u*d,y,z+v*t) for u,v in pr] for y in(y0,y1)]
+    m.rings([A,B],c,slot,top=c,bot=c)
+def wing(h,x=-.9,span=.92,c="dark",slot="Pal",depth=30,ends=True):
+    def f(X):
+        m,w,B=X["m"],X["w"],X["B"]; xx=x*X["h"]
+        for s in(-1,1):
+            y=s*w*.56; zt=B.Z(xx+4,y)-3; m.frus(xx+6,y,zt,20,4,14,4,h-zt+1,"dark",dx=-6,bottom=False)
+            if ends: m.frus(xx,s*w*span,h-9,depth+5,4.4,depth+11,4.4,25,c,slot=slot)
+        foil(m,xx,h,depth,-w*span+2,w*span-2,c,slot)
+    return f
+def duck(c="white",slot=P,h=14,x=-.93):
+    # Buerzel ueber die ganze Breite
+    def f(X):
+        m,w,B=X["m"],X["w"],X["B"]; xx=x*X["h"]; ys=[-w*.78+w*1.56*i/6 for i in range(7)]; L=[]
+        for i,y in enumerate(ys):
+            q=1-(abs(i-3)/3)**3*.75; a=B.Z(xx+18,y)-1.5; b=B.Z(xx-6,y)-3; t=B.Z(xx,0)+h*q; L.append([(xx+18,y,a),(xx+4,y,a+(t-a)*.55),(xx-8,y,t),(xx-11,y,t-2.5),(xx-6,y,b)])
+        m.rings(L,c,slot,top=c,bot=c)
+    return f
+def scoop(x,h=9,s=46,l=52,c="dark"):
+    def f(X):
+        B,m=X["B"],X["m"]; xx=x*X["h"]; z=B.Z(xx,0)-6; L=[]
+        for u,k in((-.5,.12),(-.3,.62),(0,.95),(.3,1),(.44,.94)):
+            zz=B.Z(xx+u*l,0)-3; q=s/2*(1 if u>-.3 else .8); H=h*k+3; L.append([(xx+u*l,-q,zz),(xx+u*l,-q*.92,zz+H*.6),(xx+u*l,-q*.7,zz+H),(xx+u*l,q*.7,zz+H),(xx+u*l,q*.92,zz+H*.6),(xx+u*l,q,zz)])
+        m.rings(L,c,"Pal" if c!="white" else P,bot=c,top="black")
+    return f
+def stripes(x0,x1,off=17,t=11,c="navy"):
+    # liegt auf der Karosserie und folgt ihr
+    def f(X):
+        h,B,m=X["h"],X["B"],X["m"]; n=max(3,round((x1-x0)*h/18)); xs=[(x0+(x1-x0)*i/n)*h for i in range(n+1)]
+        for s in((-1,1) if off else (1,)):
+            for a,b in zip(xs,xs[1:]):
+                pt=lambda x,y:(lambda p:(p[0],p[1],p[2]+1.3))(B.E(x,y,B.Z(x,y))); m.quad(pt(a,s*off-t),pt(b,s*off-t),pt(b,s*off+t),pt(a,s*off+t),c,(0,0,1))
+    return f
+def roofstripe(cab,off=17,t=11,c="navy"):
+    def f(X):
+        T=[p for p in X["T"]]; xa,xb=T[0][0]+2,T[-1][0]-2; z=T[0][2]+1.3
+        for s in((-1,1) if off else (1,)): X["m"].rect(xa,s*off-t,xb,s*off+t,z,c)
+    return f
+def band(z0,z1,c="dark",xa=-.45,xb=.45):
+    # Farbstreifen an der Seite zwischen den Raedern
+    def f(X):
+        B,m,h=X["B"],X["m"],X["h"]; xa_,xb_=max(xa*h,-B.c+B.R+3),min(xb*h,B.c-B.R-3); xs=[xa_+(xb_-xa_)*i/5 for i in range(6)]
+        for s in(-1,1):
+            for a,b in zip(xs,xs[1:]): m.quad(*[(x,s*(B.Y(x,z)+2.0),z) for x,z in((a,z0),(b,z0),(b,z1),(a,z1))],c,(0,s,0)); m.quad(*[(x,s*(B.Y(x,z1)+o),z1) for x,o in((a,-1),(b,-1),(b,2.0),(a,2.0))],c,(0,0,1))
+    return f
+def rack(X):
+    m,w,h,z=X["m"],X["w"],X["h"],X["z1"]; x=X["T"][0][0]/2+X["T"][-1][0]/2
+    for s in(-1,1): m.beam((x-.3*h,s*w*.5,z+3),(x+.3*h,s*w*.5,z+3),5,4,"dark"); [m.box(x+k*h,s*w*.5,z-4,9,5,7,"dark") for k in(-.24,.24)]
+    for k in(-.2,.16): m.box(x+k*h,0,z+5,7,w*1.06,3.5,"steel")
+    m.rbox(x-.1*h,-9,z+8,80,w*.66,29,"brown",6); m.box(x-.1*h,-9,z+8,13,w*.66+2,30.4,"yellow",bottom=False); m.rbox(x+.12*h,w*.33,z+8,58,24,19,"red",7); m.lathe(x+.13*h-29,-w*.22,z+17,[(6,0),(9,3),(9,46),(6,49)],"blue",10,"x",bot=True)
+def rust(X):
+    # Rostflecken mit unregelmaessigem Rand
+    m,w,h,B=X["m"],X["w"],X["h"],X["B"]; import random; r=random.Random(5)
+    for s,x,z,a,b in((1,-.1,44,44,17),(-1,.08,40,52,15),(1,.12,34,20,9),(-1,-.16,62,18,9)):
+        O=[(x*h+a/2*math.cos(t)*r.uniform(.7,1.1),z+b/2*math.sin(t)*r.uniform(.7,1.1)) for t in(2*math.pi*i/9 for i in range(9))]
+        for (p,q),(u,v) in zip(O,O[1:]+O[:1]): m.quad((p,s*(B.Y(p,q)+1.2),q),(u,s*(B.Y(u,v)+1.2),v),(x*h,s*(B.Y(x*h,z)+1.2),z),(x*h,s*(B.Y(x*h,z)+1.2),z),"brown",(0,s,0))
+    O=[(.7*h+17*math.cos(t)*r.uniform(.7,1.1),30+17*math.sin(t)*r.uniform(.7,1.1)) for t in(2*math.pi*i/9 for i in range(9))]; q=lambda x,y:B.E(x,y,B.Z(x,y)+1.4)
+    for a,b in zip(O,O[1:]+O[:1]): m.quad(q(*a),q(*b),q(.7*h,30),q(.7*h,30),"brown",(0,0,1))
+def fog(X):
+    for s in(-1,1): x=X["B"].xf(1,s*24,50)[0]; m=X["m"]; m.lathe(x,s*24,50,[(8,0),(8,5)],"dark",10,"x"); m.lathe(x+5,s*24,50,[(6.8,0),(5,2)],"Lyellow",10,"x")
+def intakes(x=-.16,z=46,l=46,b=20):
+    # Lufteinlass hinter der Tuer, vorn schmal
+    def f(X):
+        h,B,m=X["h"],X["B"],X["m"]; O=[(-.5,-.5),(-.42,.5),(0,.42),(.5,.1),(.5,-.12),(0,-.42)]
+        for s in(-1,1):
+            for k,o,c in((1.16,.9,"white"),(1,1.9,"black")):
+                p=[(x*h+u*l*k,z+b/2+v*b*k) for u,v in O]; F=[(u,s*(B.Y(u,v)+o),v) for u,v in p]; C=tuple(sum(q[i] for q in F)/6 for i in range(3)); C=(C[0],s*(B.Y(C[0],C[2])+o),C[2])
+                for q,t in zip(F,F[1:]+F[:1]): m.quad(q,t,C,C,"dark" if c=="white" else c,(0,s,0))
+    return f
+def slats(x0,x1,n=4,k=.5):
+    def f(X):
+        h,w,B,m=X["h"],X["w"],X["B"],X["m"]
+        for i in range(n):
+            x=(x0+(x1-x0)*(i+.5)/n)*h; z=B.Z(x,0)
+            for a,b in((-1,0),(0,1)):
+                q=lambda y,e,up:(x+e,y*w*k,B.Z(x+e,y*w*k)+up); m.quad(q(a,-6,.8),q(b,-6,.8),q(b,3,4),q(a,3,4),"black",(-.3,0,1)); m.quad(q(a,3,4),q(b,3,4),q(b,6,.5),q(a,6,.5),"black",(1,0,.3))
+    return f
+def pipes(y=.45,n=1,z=20):
+    def f(X):
+        m=X["m"]
+        for s in(-1,1):
+            for i in range(n): yy=s*(X["w"]*y-i*14); x=X["B"].xf(-1,yy,26)[0]; m.cyl(x-9,yy,z,5.8,16,"steel","x",7); m.face([(x-10,yy+4.3*math.cos(t),z+4.3*math.sin(t)) for t in(2*math.pi*i/8 for i in range(8))],"black",(-1,0,0))
+    return f
+C3=(-.62,-.3,.04,.32,139); C6=(-.62,-.36,.1,.4,137)
+CARS=[
+ # 0 kleiner Alltagswagen mit Rost
+ car(380,172,[(-1,74,84,.93),(-.93,84,93,.97),(.4,85,95,1),(.85,78,87,.98),(1,67,75,.94)],(-.93,-.74,.14,.46,148),236,32,"steel",6,extra=[bump("dark"),grille(50,15,.4,bars=2),lights("round",58,.7,19),tail("rect",66,.62,20,15),rust],nose=(12,7),tail=(8,6),cp=-.78,bow=6),
+ # 1 Rallye-Limousine
+ car(440,178,[(-1,78,88,.94),(-.62,88,96,.98),(.42,87,96,1),(.88,77,85,.98),(1,67,73,.94)],(-.68,-.42,.12,.44,142),262,35,"gold",7,"paint",extra=[bump("white"),grille(44,13,.46),lights("rect",61,.72,28,13),tail("rect",72,.68,30,12),wing(126,-.87,.82,"white",P),scoop(.6,8,44,46),fog,band(36,46,"red",-.34,.34),pipes(.5)],cp=-.62),
+ # 2 Kombi, kantig, mit Dachgepaeck
+ car(470,176,[(-1,90,100,.96),(-.9,90,100,.99),(.42,90,99,1),(.92,86,95,.98),(1,79,89,.95)],(-.965,-.86,.18,.42,154),272,35,"steel",8,extra=[bump("dark",20,20),grille(56,18,.4,"black",4),lights("rect",66,.7,30,17),tail("rect",72,.74,17,34),band(47,54,"dark"),rack],nose=(9,3),tail=(6,3),crown=3,cp=-.84),
+ # 3 Muscle-Car mit langer Haube
+ car(480,192,[(-1,82,90,.92),(-.8,91,99,.97),(-.45,94,101,1),(.3,88,97,.98),(.9,82,91,.96),(1,76,84,.92)],C3,286,38,"steel",5,None,"dark",[bump("steel",22,12,6),grille(52,20,.62,"black",3,"dark"),lights("round",62,.7,21),tail("rect",73,.68,14,14,2),stripes(.36,.95,15,9,"white"),stripes(-.95,-.66,15,9,"white"),roofstripe(C3,15,9,"white"),scoop(.55,9,56,56),pipes(.55)],nose=(14,-3),tail=(8,6),kind="y",cp=-.55),
+ # 4 leichtes Coupe mit Klappscheinwerfern, zweifarbig
+ car(405,170,[(-1,76,86,.92),(-.72,86,93,.97),(.4,83,90,1),(.85,70,77,.97),(1,59,65,.93)],(-.74,-.4,.08,.42,135),250,33,"white",8,None,"black",[bump("dark",18,17,6),lights("pop",0,.66,28,13),grille(42,9,.55),tail("rect",70,.68,30,12),band(33,46,"black"),duck("dark","Pal",13),lip("dark",8,17)],nose=(12,6),cp=-.68),
+ # 5 runder Sportwagen mit breiten Kotfluegeln
+ car(430,182,[(-1,70,78,.86),(-.86,82,90,.95),(-.55,90,95,1),(-.2,81,89,.95),(.35,80,87,.96),(.8,68,76,.94),(1,50,57,.84)],(-.72,-.3,.04,.4,128),254,35,"gold",5,"paint","dark",[lip("dark",12),lights("hood",0,.68,27,42),grille(28,14,.46),tail("round",66,.64,16,16,2),wing(114,-.86,.8,"dark"),scoop(.55,7,38,50),plate(42),pipes(.4)],nose=(22,6),tail=(16,5),crown=4.5,cp=-.45,bow=6),
+ # 6 Turbo-Coupe, breit und kantig
+ car(458,186,[(-1,82,90,.95),(-.6,90,97,.99),(.38,87,95,1),(.9,79,87,.97),(1,69,77,.94)],C6,270,37,"white",6,"dark","dark",[bump("dark",16,19,7),lip("black",16,17),grille(42,12,.48),lights("rect",61,.7,34,11),tail("bar",73,.6,22,10),wing(134,-.88,.96,"dark",depth=38),stripes(.42,.95,0,20),roofstripe(C6,0,20),stripes(-.95,-.65,0,20),plate(48),pipes(.5)],nose=(11,5),cp=-.6),
+ # 7 Heckmotor-Sportwagen, runde Lichter, Entenbuerzel
+ car(438,188,[(-1,58,64,.89),(-.9,70,78,.94),(-.6,86,92,1),(-.3,82,92,.98),(.35,79,86,.95),(.7,78,82,.95),(.9,67,72,.92),(1,55,63,.84)],(-.78,-.22,.1,.42,132),248,37,"white",5,"paint","dark",[lights("round",60,.68,24),grille(29,11,.5),tail("bar",54,.64,20,8),duck("white",P,17,-.76),slats(-.72,-.52,3,.36),plate(34),band(29,38,"red",-.4,.4),pipes(.3)],nose=(20,8),tail=(17,9),crown=4,cp=-.4,bow=7),
+ # 8 Keil mit Mittelmotor
+ car(455,204,[(-1,78,84,.96),(-.6,88,95,1),(-.2,80,92,.98),(.3,74,83,.97),(.78,58,63,.94),(1,40,45,.86)],(-.58,-.16,.02,.5,118),272,38,"steel",7,None,"black",[lip("black",12),lights("hood",0,.68,40,34),grille(25,9,.72),tail("rect",66,.7,28,9,2,False),wing(122,-.88,.94,"dark",depth=40),slats(-.9,-.58,5,.46),intakes(-.2,44,60,26),plate(42),pipes(.42,1)],nose=(17,2),cp=-.5),
+ # 9 flacher Breitbau mit Seitenrippen und hohem Fluegel
+ car(468,210,[(-1,80,86,.98),(-.45,86,94,1),(-.1,76,88,.96),(.4,70,79,.93),(.8,60,66,.91),(1,45,50,.86)],(-.5,-.16,.08,.46,120),276,38,"gold",5,None,"white",[lip("white",13),lights("pop",0,.64,36,11),grille(28,11,.62,"black"),tail("rect",68,.62,46,12,1,False),wing(140,-.86,.96,"white",P,44),intakes(-.2,42,84,28),band(27,35,"white",-.38,.38),slats(-.88,-.56,4,.5),plate(42),pipes(.4,2)],nose=(16,2),kind="y",cp=-.5),
+]

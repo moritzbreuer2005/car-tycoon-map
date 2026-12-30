@@ -1,0 +1,423 @@
+{
+ "note": "Ein Audio Player je Klang. Optionsnamen wie in ListClassicDeviceOptions (29.12.2026, 44.10). 'Audio' nur per Python: actor.set_editor_property('Audio', wave). looping gehoert an die importierte SoundWave (Eigenschaft looping), das Geraet hat keine Schleifen-Option. Volume gleicht die Lautstaerken an.",
+ "verse_class": "car_sounds",
+ "device": "/CRD_AudioPlayer/SetupAssets/PID_CP_Devices_CRD_AudioPlayer.PID_CP_Devices_CRD_AudioPlayer",
+ "sounds": [
+  {
+   "field": "Lever",
+   "wav": "S_Lever.wav",
+   "asset": "S_Lever",
+   "label": "Snd_Lever",
+   "seconds": 0.42,
+   "looping": false,
+   "options": {
+    "Volume": 0.79,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "Pull, sobald der Zug zaehlt"
+  },
+  {
+   "field": "Drop",
+   "wav": "S_Drop.wav",
+   "asset": "S_Drop",
+   "label": "Snd_Drop",
+   "seconds": 0.75,
+   "looping": false,
+   "options": {
+    "Volume": 0.84,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "SendBox, nach Box.MoveTo (Container steht in der Garage)"
+  },
+  {
+   "field": "Buy",
+   "wav": "S_Buy.wav",
+   "asset": "S_Buy",
+   "label": "Snd_Buy",
+   "seconds": 0.5,
+   "looping": false,
+   "options": {
+    "Volume": 0.78,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "Buy, Kauf gelungen"
+  },
+  {
+   "field": "Denied",
+   "wav": "S_Denied.wav",
+   "asset": "S_Denied",
+   "label": "Snd_Denied",
+   "seconds": 0.36,
+   "looping": false,
+   "options": {
+    "Volume": 0.57,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "jede rote Meldung: zu wenig Geld, gesperrt, Haende voll"
+  },
+  {
+   "field": "Ready",
+   "wav": "S_Ready.wav",
+   "asset": "S_Ready",
+   "label": "Snd_Ready",
+   "seconds": 0.85,
+   "looping": false,
+   "options": {
+    "Volume": 0.65,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "CheckBays, Zustand wird Ready"
+  },
+  {
+   "field": "GarageOpen",
+   "wav": "S_GarageOpen.wav",
+   "asset": "S_GarageOpen",
+   "label": "Snd_GarageOpen",
+   "seconds": 0.95,
+   "looping": false,
+   "options": {
+    "Volume": 0.67,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "OpenBay, Garage geht auf"
+  },
+  {
+   "field": "RevealCommon",
+   "wav": "S_RevealCommon.wav",
+   "asset": "S_RevealCommon",
+   "label": "Snd_RevealCommon",
+   "seconds": 0.95,
+   "looping": false,
+   "options": {
+    "Volume": 0.76,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RevealFor, Seltenheit 0"
+  },
+  {
+   "field": "RevealRare",
+   "wav": "S_RevealRare.wav",
+   "asset": "S_RevealRare",
+   "label": "Snd_RevealRare",
+   "seconds": 1.5,
+   "looping": false,
+   "options": {
+    "Volume": 0.93,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RevealFor, Seltenheit 1 bis 3"
+  },
+  {
+   "field": "RevealMythic",
+   "wav": "S_RevealMythic.wav",
+   "asset": "S_RevealMythic",
+   "label": "Snd_RevealMythic",
+   "seconds": 2.5,
+   "looping": false,
+   "options": {
+    "Volume": 1,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RevealFor, Seltenheit 4"
+  },
+  {
+   "field": "Cash",
+   "wav": "S_Cash.wav",
+   "asset": "S_Cash",
+   "label": "Snd_Cash",
+   "seconds": 0.36,
+   "looping": false,
+   "options": {
+    "Volume": 0.5,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "CheckPosition, Geld eingesammelt"
+  },
+  {
+   "field": "Upgrade",
+   "wav": "S_Upgrade.wav",
+   "asset": "S_Upgrade",
+   "label": "Snd_Upgrade",
+   "seconds": 1.0,
+   "looping": false,
+   "options": {
+    "Volume": 0.72,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "BuyGarage, UpgradeTruck, UpgradeTrack, UpgradeSeats, BuyLuck gelungen"
+  },
+  {
+   "field": "Merge",
+   "wav": "S_Merge.wav",
+   "asset": "S_Merge",
+   "label": "Snd_Merge",
+   "seconds": 1.15,
+   "looping": false,
+   "options": {
+    "Volume": 0.8,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "MergeAll, mindestens ein Auto verschmolzen"
+  },
+  {
+   "field": "Rebirth",
+   "wav": "S_Rebirth.wav",
+   "asset": "S_Rebirth",
+   "label": "Snd_Rebirth",
+   "seconds": 2.9,
+   "looping": false,
+   "options": {
+    "Volume": 1,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "DoRebirth gelungen"
+  },
+  {
+   "field": "Gift",
+   "wav": "S_Gift.wav",
+   "asset": "S_Gift",
+   "label": "Snd_Gift",
+   "seconds": 0.95,
+   "looping": false,
+   "options": {
+    "Volume": 0.71,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "Welcome (Tagesbelohnung) und TakeGift"
+  },
+  {
+   "field": "ConvoyHorn",
+   "wav": "S_ConvoyHorn.wav",
+   "asset": "S_ConvoyHorn",
+   "label": "Snd_ConvoyHorn",
+   "seconds": 1.25,
+   "looping": false,
+   "options": {
+    "Volume": 0.78,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RunConvoy Anfang, fuer alle"
+  },
+  {
+   "field": "ConvoyDone",
+   "wav": "S_ConvoyDone.wav",
+   "asset": "S_ConvoyDone",
+   "label": "Snd_ConvoyDone",
+   "seconds": 1.95,
+   "looping": false,
+   "options": {
+    "Volume": 1,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RunConvoy geschafft, fuer jeden Helfer"
+  },
+  {
+   "field": "RaceBeep",
+   "wav": "S_RaceBeep.wav",
+   "asset": "S_RaceBeep",
+   "label": "Snd_RaceBeep",
+   "seconds": 0.26,
+   "looping": false,
+   "options": {
+    "Volume": 0.53,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RunRace, bei 3, 2 und 1"
+  },
+  {
+   "field": "RaceGo",
+   "wav": "S_RaceGo.wav",
+   "asset": "S_RaceGo",
+   "label": "Snd_RaceGo",
+   "seconds": 0.75,
+   "looping": false,
+   "options": {
+    "Volume": 0.84,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RunRace, bei GO"
+  },
+  {
+   "field": "ShiftPerfect",
+   "wav": "S_ShiftPerfect.wav",
+   "asset": "S_ShiftPerfect",
+   "label": "Snd_ShiftPerfect",
+   "seconds": 0.55,
+   "looping": false,
+   "options": {
+    "Volume": 0.63,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "ShiftLoop, PERFECT!"
+  },
+  {
+   "field": "ShiftBad",
+   "wav": "S_ShiftBad.wav",
+   "asset": "S_ShiftBad",
+   "label": "Snd_ShiftBad",
+   "seconds": 0.48,
+   "looping": false,
+   "options": {
+    "Volume": 0.55,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "ShiftLoop, EARLY oder LATE"
+  },
+  {
+   "field": "RaceWon",
+   "wav": "S_RaceWon.wav",
+   "asset": "S_RaceWon",
+   "label": "Snd_RaceWon",
+   "seconds": 2.1,
+   "looping": false,
+   "options": {
+    "Volume": 0.91,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RunRace, YOU WIN"
+  },
+  {
+   "field": "RaceLost",
+   "wav": "S_RaceLost.wav",
+   "asset": "S_RaceLost",
+   "label": "Snd_RaceLost",
+   "seconds": 1.45,
+   "looping": false,
+   "options": {
+    "Volume": 0.77,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": true,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false
+   },
+   "when": "RunRace, SO CLOSE"
+  },
+  {
+   "field": "Music",
+   "wav": "S_Music.wav",
+   "asset": "S_Music",
+   "label": "Snd_Music",
+   "seconds": 12.0,
+   "looping": true,
+   "options": {
+    "Volume": 0.87,
+    "Can Be Heard By": "Instigator Only",
+    "Restart Audio When Activated": false,
+    "Play On Hit": false,
+    "Enable Spatialization": false,
+    "Enable Volume Attenuation": false,
+    "Visible In Game": false,
+    "FadeInDuration": 1.5,
+    "FadeOutDuration": 1.0
+   },
+   "when": "MusicOnFor nach dem Beitritt, MusicOffFor zum Abschalten"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+out.append(str([a.get_actor_label() for a in S.get_all_level_actors()]))
+out.append(str(E.list_assets(ROOT,True)[:20]))
+u=unreal.EditorLoadingAndSavingUtils; out.append(f"ungespeichert {len(u.get_dirty_map_packages())} {len(u.get_dirty_content_packages())}")
+for c in("InterchangeGenericAssetsPipeline","InterchangePipelineStackOverride","InterchangeGenericMeshPipeline"): out.append(c+" "+str(hasattr(unreal,c)))
+p=unreal.InterchangeGenericAssetsPipeline(); out.append(str([x for x in dir(p) if not x.startswith("_")])[:1500]); out.append(str([x for x in dir(p.get_editor_property("mesh_pipeline")) if "coll" in x or "build" in x or "import" in x]))
+"\n".join(out)
