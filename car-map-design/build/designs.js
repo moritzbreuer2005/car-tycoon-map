@@ -18,33 +18,19 @@ function goldText(str, b, size) { // two-tone gold, thick outline, extrusion
   s += `<text x="${n1(x)}" y="${n1(y + fs * .035)}" ${a} fill="${C.goldDark}" stroke="${C.goldDark}" stroke-width="${n1(fs * .05)}" aria-hidden="true">${str}</text>`;
   return s + `<text x="${n1(x)}" y="${n1(y)}" ${a} fill="url(#${id})" stroke="#FFF7D6" stroke-width="${n1(fs * .02)}" paint-order="stroke" data-fit="${[b.x, b.y, b.w, b.h].map(n1).join(' ')}">${str}</text>`;
 }
-const bigWheel = (cx, cy, r) => {
-  const ring = (n, q, ph = 0) => Array.from({ length: n }, (_, i) => [cx + q * Math.cos((i + ph) / n * 2 * Math.PI), cy + q * Math.sin((i + ph) / n * 2 * Math.PI)]);
-  let s = poly(ring(20, r), '#2B3A63', `stroke="${INK}" stroke-width="${r * .2}" stroke-linejoin="round" paint-order="stroke"`) + poly(ring(20, r * .72), C.white) + poly(ring(20, r * .62), INK);
-  for (let k = 0; k < 5; k++) { const a = k / 5 * 2 * Math.PI - Math.PI / 2, q = (rr, d) => [cx + rr * Math.cos(a + d), cy + rr * Math.sin(a + d)]; s += poly([q(r * .1, -1.2), q(r * .66, -.26), q(r * .66, .26), q(r * .1, 1.2)], C.gold) + poly([q(r * .1, -1.2), q(r * .66, -.26), q(r * .66, 0), q(0, 0)], C.goldLight); }
-  return s + poly(ring(8, r * .17), C.blue, `stroke="${INK}" stroke-width="${r * .07}"`);
-};
-const crown = (x, y, w, h) => { const p = [[0, .2], [.26, .52], [.5, 0], [.74, .52], [1, .2], [.9, 1], [.1, 1]].map(a => [x + a[0] * w, y + a[1] * h]); return poly(p, C.gold, `stroke="${INK}" stroke-width="${h * .17}" stroke-linejoin="round" paint-order="stroke"`) + clip(p, poly([[x, y], [x + w * .5, y], [x + w * .5, y + h], [x, y + h]], C.goldLight) + rect(x, y + h * .72, w, h * .06, INK) + kerb(x, y + h * .78, w, h * .22, 9)) + [[0, .2], [.5, 0], [1, .2]].map(a => gem('hexagon', x + a[0] * w, y + a[1] * h, h * .12, C.blueLight)).join(''); };
 function logo(p, x = 0, y = 0, k = 1) { // 2048 x 1024 artboard
   let s = '';
   const plate = (px, py, pw, ph) => board(px, py, pw, ph, { fill: C.blue, c: 90, ol: 22, rim: C.white, lift: 26, facet: .16 });
   const sub = (cx, yy) => board(cx - 430, yy, 860, 150, { fill: C.red, c: 34, ol: 16, lift: 14 }) + T(DATA.map.tagline, { x: cx - 385, y: yy + 28, w: 770, h: 94 }, { sw: .14 });
-  if (p.id === 'lap-barons') {
-    s += plate(120, 150, 1808, 690) + clip(chamfer(142, 172, 1764, 646, 80), checker(142, 172, 1764, 90, 45, '#2F6BFF', '#1748D8'));
-    s += goldText(p.line1, { x: 200, y: 110, w: 1000, h: 330 }, 480) + goldText(p.line2, { x: 90, y: 440, w: 1868, h: 380 }, same([p.line2], { w: 1770, h: 420 })) + bigWheel(1500, 285, 205) + sub(1024, 838);
-  } else if (p.id === 'kerb-kings') {
-    s += plate(214, 220, 1620, 640) + crown(724, 40, 600, 230);
-    s += goldText(p.line1, { x: 220, y: 236, w: 1608, h: 264 }, 375) + goldText(p.line2, { x: 90, y: 538, w: 1868, h: 330 }, 470) + sub(1024, 836);
-  } else {
     const roof = [[1024, 30], [1960, 300], [1960, 400], [88, 400], [88, 300]];
     s += plate(150, 280, 1748, 570) + poly(roof, C.gold, `stroke="${INK}" stroke-width="44" stroke-linejoin="round" paint-order="stroke"`) + clip(roof, poly([[1024, 0], [1024, 400], [0, 400], [0, 0]], C.goldLight) + poly([[1024, 95], [1800, 320], [248, 320]], C.blueDark) + rect(0, 335, 2048, 20, INK) + kerb(60, 355, 1930, 50, 24)) + icon('trophy', 909, 90, 230);
     s += goldText(p.line1, { x: 200, y: 332, w: 1648, h: 250 }, 328) + goldText(p.line2, { x: 130, y: 590, w: 1788, h: 260 }, same([p.line2], { w: 1740, h: 300 })) + sub(1024, 838);
-  }
   return `<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`;
 }
-DATA.map.nameProposals.forEach((p, i) => add(`logo/logo_${p.id}`, 2048, 1024, () => logo(p, 0, 0, 1), { purpose: `Logo, name proposal ${i + 1}: ${p.line1} ${p.line2}`, colors: [C.gold, C.goldLight, C.blue, C.red] }));
+const NAME = DATA.map.name;
+add(`logo/logo_${NAME.id}`, 2048, 1024, () => logo(NAME), { purpose: `Logo ${NAME.line1} ${NAME.line2}`, colors: [C.gold, C.goldLight, C.blue, C.red] });
 const car = id => DATA.cars.find(c => c.id === id), rar = id => RAR.find(r => r.id === id);
-DATA.map.nameProposals.forEach((p, i) => add(`logo/thumbnail_${p.id}`, 1920, 1080, () => scene(0, 0, 1920, 1080, { horizon: .66 }) + carArt(car('huracoon'), rar('mythic'), { x: 1130, y: 560, w: 760, h: 490 }) + carArt(car('gulf'), rar('common'), { x: 40, y: 610, w: 520, h: 420 }) + carArt(car('skylime'), rar('legendary'), { x: 540, y: 590, w: 670, h: 460 }) + logo(p, 330, 6, .62), { purpose: `Key picture with logo ${i + 1}, for the island thumbnail`, colors: ['#46B8FF', C.gold, C.blue] }));
+add(`logo/thumbnail_${NAME.id}`, 1920, 1080, () => scene(0, 0, 1920, 1080, { horizon: .66 }) + carArt(car('huracoon'), rar('mythic'), { x: 1130, y: 560, w: 760, h: 490 }) + carArt(car('gulf'), rar('common'), { x: 40, y: 610, w: 520, h: 420 }) + carArt(car('skylime'), rar('legendary'), { x: 540, y: 590, w: 670, h: 460 }) + logo(NAME, 330, 6, .62), { purpose: 'Key picture with logo, for the island thumbnail', colors: ['#46B8FF', C.gold, C.blue] });
 
 /* ---------- 3 cars ---------- */
 for (const c of DATA.cars) for (const r of RAR) add(`cars/car_${c.id}_${r.id}`, 1024, 768, () => carArt(c, r, { x: 24, y: 24, w: 976, h: 720 }), { purpose: `Car picture ${c.make} ${c.model}, ${r.name}`, colors: [r.color], group: 'car' });

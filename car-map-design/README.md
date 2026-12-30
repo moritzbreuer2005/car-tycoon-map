@@ -1,4 +1,4 @@
-# Car tycoon map: 2D design set
+# Garage to Glory: 2D design set
 
 Everything in this folder is original 2D art for the map. It is drawn by code, so a new name or number needs only a new export.
 
@@ -6,7 +6,7 @@ Everything in this folder is original 2D art for the map. It is drawn by code, s
 |---|---|
 | `png/` | Finished pictures for UEFN |
 | `svg/` | Editable source of every PNG, same name |
-| `data/design-data.json` | Cars, names, income, rarities, series, colours, map name proposals |
+| `data/design-data.json` | Cars, names, income, rarities, series, colours, map name |
 | `data/texts.json` | All fixed English texts |
 | `data/files.json` | Every file with size, purpose, colours and the exact position of each live field |
 | `FILES.md`, `TEXTS.md` | The same as readable tables |
@@ -56,7 +56,8 @@ Kanit Black Italic is used for titles and numbers, Kanit ExtraBold for hint line
 
 ## Still placeholders
 
-- The map name: three proposals in `png/logo/`; the choice is open. The names were not checked against trademarks.
+The map name is Garage to Glory. It was not checked against trademarks.
+
 - Prices, levels, timers and prize amounts in the examples are samples.
 - Income is rounded to whole dollars; the rounding in the game code decides.
 - Car names are jokes on real makes and may have to change if Epic rejects them.
