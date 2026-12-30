@@ -5,7 +5,7 @@ Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 
 ## Neu am 30.12., 06:35 (zuerst testen)
 A1. Auto Pull ganz am Anfang mit wenig Geld anmachen: wartet es, bis Geld und Garage da sind, und kann man weiter alles drücken?
-A2. Genau zwei Slots, 1 Fäuste, 2 Gerät, keine Spitzhacke? Auch nach Rennen, Auto tragen und Neustart? Öffnet das Gerät noch?
+A2. Leiste: nur Fäuste und Handy, keine Spitzhacke? Handy nach Trailer, Rennen und Tragen von selbst in der Hand? F wechselt, Klick öffnet das Menü?
 A3. Auf die Ausstellautos und die Ferraris springen: steht man oben?
 A4. Rennen: Steht dort PRESS JUMP TO SHIFT GEARS, und schaltet die Sprungtaste auf PC und Controller?
 A5. My Cars: ist auf jedem Bild genau dein Auto mit Farbe, Muster und Effekt?

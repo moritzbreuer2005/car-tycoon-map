@@ -315,8 +315,6 @@ car_manager := class(creative_device):
     var ConvoyPulls:int = 0
     var ConvoyHelpers:[player]int = map{}
     var RaceBusy:logic = false
-    # Plaetze in der Leiste, nur wenn zwei nicht reichen
-    var BarSlots:[player]int = map{}
     # Server Party: doppeltes Glueck fuer alle bis dahin
     var PartyUntil:float = 0.0
     # Cash Bomb: doppeltes Geld fuer alle bis dahin
@@ -439,75 +437,34 @@ car_manager := class(creative_device):
             PhoneClosed(Me)
             CarryLoop(Me)
             HoldPhone(Me)
-            SlotLoop(Me)
             ReplayLoop(Me)
             EndingLoop(Me)
 
-    # Keine Lebensanzeige (niemand kann Schaden nehmen) und genau zwei Slots: leere Haende und Handy
+    # Keine Lebensanzeige (niemand kann Schaden nehmen) und in der Leiste nur Faeuste und Handy
     CleanHud(Player:player):void =
         Hidden:[]hud_element_identifier = array{creative_hud_identifier_health{}, creative_hud_identifier_health_numbers{}, creative_hud_identifier_shields{}, creative_hud_identifier_shield_numbers{}}
         GetPlayspace().GetHUDController().HideElementsForPlayer(Player, Hidden)
-        # Fortnites Leiste zeigt immer noch ein leeres Spitzhacken-Feld. Am Handy-Bildschirm braucht man sie zum Antippen.
-        if (not UsesTouch(Player)?):
-            GetPlayspace().GetHUDController().HideElementsForPlayer(Player, array{creative_hud_identifier_player_inventory{}, creative_hud_identifier_equipped_item{}})
         TwoSlots(Player)
-        EmptyPickaxe(Player)
 
-    # Genau zwei Plaetze: 1 Faeuste, 2 Handy. Das Feld der Spitzhacke NICHT in den Insel-Einstellungen
-    # abschalten: dann verschwindet das Handy (Test 30.12.2026, 06:57). Es bleibt leer, unsere eigene Leiste zeigt es nicht.
-    # Passt das Handy so nicht hinein, bekommt dieser Spieler einen dritten Platz: lieber ein leeres Feld als kein Handy.
+    # Genau zwei Plaetze: Faeuste und Handy, Reihenfolge egal. Das Feld der Spitzhacke ist in den Insel-Einstellungen aus (bDisableHarvestSlot).
     TwoSlots(Player:player):void =
-        Wanted := BarSlots[Player] or 2
         for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
-            if (not Bar.GetMaxSlots[] = Wanted):
-                Bar.SetMaxSlots(Wanted)
+            if (not Bar.GetMaxSlots[] = 2):
+                Bar.SetMaxSlots(2)
 
-    # Leiste leeren und in fester Reihenfolge neu fuellen: erst die Faeuste, dann das Handy.
-    FillBar(Player:player)<suspends>:void =
-        for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems()):
-            Bar.RemoveItem(Thing)
-        # Ein entfernter Gegenstand gibt seinen Platz erst kurz danach frei.
-        Sleep(0.3)
-        for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
-            Bar.AddItem(Unarmed_Creative_V1_Common{})
-        Sleep(0.3)
-        PhoneGranter.GrantItem(Player)
-        var Waits:int = 0
-        loop:
-            Sleep(0.1)
-            set Waits += 1
-            if (FindPhone[Player] or Waits >= 15):
-                break
-        if (not FindPhone[Player]):
-            for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
-                Bar.AddItem(SignalRemoteD_Creative_V1_Legendary{})
-            Sleep(0.2)
-        HandsText := if (FindHands[Player]) then "ja" else "NEIN"
-        HeldText := if (FindPhone[Player]) then "ja" else "NEIN"
-        Real := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), SignalRemoteD_Creative_V1_Legendary[Thing]):
-            Thing
-        All := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems()):
-            Thing
-        Logger.Print("Leiste gefuellt: Faeuste {HandsText}, Handy {HeldText}, davon Signalgeraet {Real.Length}, Teile {All.Length}, Plaetze {BarSlots[Player] or 2}", ?Level := log_level.Warning)
-        if (not FindPhone[Player], set BarSlots[Player] = 3) {}
-
-    # Das Handy im Slot
+    # Das Handy im Slot = Epics Signalfernsteuerung
     FindPhone(Player:player)<transacts><decides>:item_component =
-        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), not Unarmed_Creative_V1_Common[Thing], Item := Thing.GetComponent[item_component]):
+        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), SignalRemoteD_Creative_V1_Legendary[Thing], Item := Thing.GetComponent[item_component]):
             Item
         Found[0]
 
     # Faeuste = Epics Gegenstand "Unarmed"
     FindHands(Player:player)<transacts><decides>:item_component =
-        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_component), Thing : Bar.GetItems(), Unarmed_Creative_V1_Common[Thing], Item := Thing.GetComponent[item_component]):
+        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), Unarmed_Creative_V1_Common[Thing], Item := Thing.GetComponent[item_component]):
             Item
         Found[0]
 
-    EmptyPickaxe(Player:player):void =
-        for (Bar : Player.FindDescendantComponents(fort_inventory_harvest_tool_component), Thing : Bar.GetItems(), not Unarmed_Creative_V1_Common[Thing]):
-            Bar.RemoveItem(Thing)
-
-    # Spitzhacken-Taste: Handy wegstecken (blosse Haende) oder wieder herausholen. Ohne Handy im Slot oeffnet sie das Menue direkt.
+    # Spitzhacken-Taste: wechselt zwischen Handy und Faeusten. Ohne Handy in der Leiste oeffnet sie das Menue direkt.
     OnHandKey(Agent:agent):void =
         if (Player := player[Agent], Item := FindPhone[Player]):
             if (Item.IsEquipped[]):
@@ -519,21 +476,31 @@ car_manager := class(creative_device):
         else:
             OnPhoneKey(Agent)
 
-    # Haelt Faeuste und Handy in der Leiste. Nach Start, Vorspann, Rennen und Tragen kommt das Handy von selbst in die Hand,
-    # danach entscheidet der Spieler. Nach fuenf erfolglosen Versuchen ist Schluss, das Menue geht dann ueber die Taste.
+    # Ergaenzt nur, was fehlt. Die Leiste NIE leeren: in beiden Fassungen, die das taten, war das Handy im Spiel nicht zu sehen (30.12.2026).
+    # Nach Start, Vorspann, Rennen und Tragen kommt das Handy von selbst in die Hand, danach entscheidet der Spieler.
     HoldPhone(Me:car_player)<suspends>:void =
         var Fresh:logic = true
         var Tries:int = 0
         loop:
             if (not Me.Carry?, not Me.Racing?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
                 TwoSlots(Me.Player)
-                EmptyPickaxe(Me.Player)
                 if (FindHands[Me.Player], FindPhone[Me.Player]):
                     set Tries = 0
-                else if (Tries < 5):
+                else if (Tries < 8):
                     set Tries += 1
-                    FillBar(Me.Player)
                     set Fresh = true
+                    if (not FindHands[Me.Player]):
+                        for (Bar : Me.Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
+                            Bar.AddItem(Unarmed_Creative_V1_Common{})
+                        Sleep(0.3)
+                    if (not FindPhone[Me.Player]):
+                        PhoneGranter.GrantItem(Me.Player)
+                        Sleep(0.5)
+                    HandsText := if (FindHands[Me.Player]) then "ja" else "NEIN"
+                    HeldText := if (FindPhone[Me.Player]) then "ja" else "NEIN"
+                    All := for (Bar : Me.Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems()):
+                        Thing
+                    Logger.Print("Leiste ergaenzt: Faeuste {HandsText}, Handy {HeldText}, Teile {All.Length}", ?Level := log_level.Warning)
                 if (Fresh?, Item := FindPhone[Me.Player]):
                     if (not Item.IsEquipped[]):
                         Item.Equip()
@@ -541,16 +508,6 @@ car_manager := class(creative_device):
             else:
                 set Fresh = true
             Sleep(1.0)
-
-    SlotLoop(Me:car_player)<suspends>:void =
-        loop:
-            if (UsesTouch(Me.Player)?):
-                Me.Hud.ShowSlot(-2)
-            else if (Item := FindPhone[Me.Player], Item.IsEquipped[]):
-                Me.Hud.ShowSlot(1)
-            else:
-                Me.Hud.ShowSlot(0)
-            Sleep(0.2)
 
     # Der Vorspann laeuft neben dem Handy, sonst gingen dort solange alle Knoepfe verloren.
     ReplayLoop(Me:car_player)<suspends>:void =
