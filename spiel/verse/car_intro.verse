@@ -35,9 +35,11 @@ credit_page := struct:
     Head:string
     Names:[]string = array{}
     Foot:string = ""
+    # Logo der Map statt der Ueberschrift
+    Logo:logic = false
 
 CreditPages()<transacts>:[]credit_page = array:
-    credit_page{Head := "GARAGE TO GLORY", Foot := "FROM ONE RUSTY CAR TO THE GREATEST OF ALL"}
+    credit_page{Head := "", Logo := true, Foot := "FROM ONE RUSTY CAR TO THE GREATEST OF ALL"}
     credit_page{Head := "MADE BY", Names := array{"@mzsty_", "@FnbrVeX"}}
     credit_page{Head := "THANKS FOR PLAYING", Foot := "YOUR YARD STAYS OPEN. FIND THEM ALL!"}
 
@@ -107,7 +109,7 @@ intro_ui := class<unique>:
             Pages := CreditPages()
             for (Number -> Part : Pages):
                 Rows := stack_box{Orientation := orientation.Vertical}
-                Rows.AddWidget(CreditRow(UiLabel(Part.Head, 96.0, MakeColorFromHex("FFCF4A"))))
+                Rows.AddWidget(CreditRow(if (Part.Logo?) then UiPicture(CarArt.Textures.T_logo_yard, 1100.0, 550.0) else UiLabel(Part.Head, 96.0, MakeColorFromHex("FFCF4A"))))
                 for (Name : Part.Names):
                     Pair := stack_box{Orientation := orientation.Horizontal}
                     if (CreditIcon?):

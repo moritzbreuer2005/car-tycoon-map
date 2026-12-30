@@ -1,4 +1,4 @@
-# Garage to Glory: Anleitung für alle, die mitarbeiten
+# Uncle Gus's Race Yard Tycoon: Anleitung für alle, die mitarbeiten
 
 Fortnite-Map (UEFN) für 1 bis 6 Spieler. Hebel ziehen, Container kaufen, in der Garage öffnen, das Auto auf die eigene Strecke bringen, Geld verdienen.
 
