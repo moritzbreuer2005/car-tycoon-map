@@ -1,65 +1,15 @@
 [
  {
-  "file": "png/logo/logo_lap-barons.png",
-  "source": "svg/logo/logo_lap-barons.svg",
-  "width": 2048,
-  "height": 1024,
-  "purpose": "Logo, name proposal 1: LAP BARONS",
-  "colors": [
-   "#FFC21A",
-   "#FFE47A",
-   "#1F5BFF",
-   "#F2363F"
-  ]
- },
- {
-  "file": "png/logo/logo_kerb-kings.png",
-  "source": "svg/logo/logo_kerb-kings.svg",
-  "width": 2048,
-  "height": 1024,
-  "purpose": "Logo, name proposal 2: KERB KINGS",
-  "colors": [
-   "#FFC21A",
-   "#FFE47A",
-   "#1F5BFF",
-   "#F2363F"
-  ]
- },
- {
   "file": "png/logo/logo_garage-to-glory.png",
   "source": "svg/logo/logo_garage-to-glory.svg",
   "width": 2048,
   "height": 1024,
-  "purpose": "Logo, name proposal 3: GARAGE TO GLORY",
+  "purpose": "Logo GARAGE TO GLORY",
   "colors": [
    "#FFC21A",
    "#FFE47A",
    "#1F5BFF",
    "#F2363F"
-  ]
- },
- {
-  "file": "png/logo/thumbnail_lap-barons.png",
-  "source": "svg/logo/thumbnail_lap-barons.svg",
-  "width": 1920,
-  "height": 1080,
-  "purpose": "Key picture with logo 1, for the island thumbnail",
-  "colors": [
-   "#46B8FF",
-   "#FFC21A",
-   "#1F5BFF"
-  ]
- },
- {
-  "file": "png/logo/thumbnail_kerb-kings.png",
-  "source": "svg/logo/thumbnail_kerb-kings.svg",
-  "width": 1920,
-  "height": 1080,
-  "purpose": "Key picture with logo 2, for the island thumbnail",
-  "colors": [
-   "#46B8FF",
-   "#FFC21A",
-   "#1F5BFF"
   ]
  },
  {
@@ -67,7 +17,7 @@
   "source": "svg/logo/thumbnail_garage-to-glory.svg",
   "width": 1920,
   "height": 1080,
-  "purpose": "Key picture with logo 3, for the island thumbnail",
+  "purpose": "Key picture with logo, for the island thumbnail",
   "colors": [
    "#46B8FF",
    "#FFC21A",

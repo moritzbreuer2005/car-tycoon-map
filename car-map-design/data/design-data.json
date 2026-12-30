@@ -1,12 +1,7 @@
 {
   "map": {
     "tagline": "CAR TYCOON",
-    "logoInUse": 0,
-    "nameProposals": [
-      { "id": "lap-barons", "line1": "LAP", "line2": "BARONS" },
-      { "id": "kerb-kings", "line1": "KERB", "line2": "KINGS" },
-      { "id": "garage-to-glory", "line1": "GARAGE", "line2": "TO GLORY" }
-    ]
+    "name": { "id": "garage-to-glory", "line1": "GARAGE", "line2": "TO GLORY" }
   },
   "currency": "$",
   "perSecond": "/s",
