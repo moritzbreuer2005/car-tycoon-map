@@ -32,6 +32,8 @@ TrackPrices:[]float = array{0.0, 6000.0, 40000.0, 400000.0, 4000000.0, 30000000.
 TrackRebirths:[]int = array{0, 0, 0, 1, 2, 3}
 SeatPrices:[]float = array{0.0, 10000.0, 40000.0, 150000.0, 500000.0, 2000000.0, 7000000.0, 25000000.0, 160000000.0}
 SeatBonus:float = 0.05
+# Ein Auto auf dem Werbeplatz bringt so viel mehr als auf der Strecke
+AdBonus:float = 0.05
 RebirthPrices:[]float = array{500000.0, 4000000.0, 25000000.0, 150000000.0, 1000000000.0}
 RebirthBonus:float = 0.25
 PityLegendary:int = 50

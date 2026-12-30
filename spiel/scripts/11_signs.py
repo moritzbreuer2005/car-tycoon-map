@@ -5,7 +5,7 @@ def task(f,d,n):
     t=unreal.AssetImportTask()
     for k,v in dict(filename=SRC+f,destination_path=R+d,destination_name=n,automated=True,replace_existing=True,save=False).items(): t.set_editor_property(k,v)
     return t
-N=sorted(f[2:-4] for f in os.listdir(SRC) if f.startswith("T_sign"))
+N=sorted(f[2:-4] for f in os.listdir(SRC) if f.startswith("T_sign") and globals().get("ONLYSIGN","") in f)
 at.import_asset_tasks([task(f"T_{n}.png","/Textures","T_"+n) for n in N])
 if not E.does_asset_exist(R+"/Meshes/SM_SignFace"): 
     t=task("SM_SignFace.obj","/Meshes","SM_SignFace"); p=unreal.InterchangeGenericAssetsPipeline(); p.get_editor_property("material_pipeline").set_editor_property("import_materials",False)

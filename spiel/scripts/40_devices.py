@@ -6,18 +6,9 @@ TP="/CreativeCoreDevices/SetupAssets/PID_Device_Teleporter.PID_Device_Teleporter
 CAM="/CRD_CameraModes/SetupAssets/PID_CP_Devices_FixedPoint.PID_CP_Devices_FixedPoint"
 # Gemessen am 30.12. (63_mess.py), Schild Groesse 1: Schriftflaeche 300 x 125 cm, Text beginnt immer OBEN: Mitte der ersten Zeile = 56 - 0.75*TextSize ueber der Mitte.
 # Grossbuchstabe = TextSize cm hoch, ein Zeichen etwa 0.6*TextSize breit, Zeilenabstand 1.25*TextSize (Zeilenabstand geschaetzt).
-def settle(a,t,ts,lines,sc):
-    # Mitte des Textblocks genau auf Punkt t setzen (nach der Schriftflaeche, nicht nach dem Geraet)
-    w=a.get_components_by_class(unreal.WidgetComponent)[0].get_world_location(); p=a.get_actor_location(); up=(56-.75*ts-(lines-1)*.625*ts)*sc
-    a.set_actor_location(V(p.x+t[0]-w.x,p.y+t[1]-w.y,p.z+t[2]-up-w.z),False,False)
-async def board(label,loc,face,w,h,text,probe,folder):
-    # probe = laengster Text, der dort je steht, Zeilen mit | getrennt
-    L=probe.split("|"); n=max(map(len,L)); ts=max(8,min(24,int(290/(.6*n)))); sc=min(h*.86/((1+1.25*(len(L)-1))*ts),w*.95/(n*.6*ts))
-    a,e=await dev(label,"billboard",loc,((face+90+180)%360)-180,folder,{**BOPT,"Text":text,"TextSize":ts,"TextColor":"(R=1.000000,G=1.000000,B=1.000000,A=1.000000)"}); out.extend(e)
-    a.set_actor_scale3d(V(sc,sc,sc)); settle(a,loc,ts,len(L),sc)
 async def knob(label,loc,text,folder):
     a,e=await dev(label,"button",loc,0,folder,{**KOPT,"Interaction Text":text}); out.extend(e)
-BOPT={"Font":'(FontObject="/FortUILibrary/Fonts/Burbank.Burbank",FontTypeface="Medium")',"TextJustification":"Center","Outline":"None","ShowBorder":"False","Resolution Multiplier":2.0}; KOPT=globals().get("KOPT",{"VisibleDuringGame":"False","InteractTime":"0.0","InteractionRadius":"2.5"})
+KOPT=globals().get("KOPT",{"VisibleDuringGame":"False","InteractTime":"0.0","InteractionRadius":"2.5"})
 BTN=dict(Truck=(500,-1350,"Upgrade truck"),Luck=(900,-1350,"Luck x2"),Pull=(1300,-1350,"Pull"),Buy=(1700,-1350,"Buy container"),Auto=(2100,-1350,"Auto pull on / off"),Rebirth=(2650,-1350,"Rebirth"),Album=(330,-900,"Collection"),Gift=(330,1250,"Free gift"),Track=(3050,1350,"Bigger track"),Seats=(3050,-1500,"More seats"))
 SIGN=dict(Owner=(-2,200,620,180,1400,200,"FREE PLOT","ABCDEFGHIJKLMNOP|1000 CARS  $999Qa/s"),Container=(1500,-2302,570,90,700,150,"PULL THE LEVER","LEGENDARY SPORT|$999.9Qa"),AlbumInfo=(159,-1041,260,45,370,250,"COLLECTION","COLLECTION"))
 # Bildschild: Bild, Mitte x,y,z, Blickrichtung, Hoehe, Live-Texte {Schild: (Feld im Bild x,y,w,h, Farbe, Probe)}
@@ -55,8 +46,8 @@ for p in PS:
     for i,g in enumerate(G):
         await knob(f"{n}Btn_Garage_{i+1}",W(p,g+185,2130,100),"Garage",f+"/Knoepfe"); 
         sg=(W(p,g,2250,425),Y(p,-90),210); face(f"{n}Face_Garage_{i+1}","garage_empty",sg,f+"/Schilder",True)
-        r=math.radians(sg[1]); k=210/1080; d=(170+220-960)*k; u=(540-325-245)*k; a=face(f"{n}Face_Number_{i+1}",f"number_{i+1}",((sg[0][0]+math.sin(r)*d+math.cos(r)*3,sg[0][1]-math.cos(r)*d+math.sin(r)*3,sg[0][2]+u),sg[1],80),f+"/Schilder"); z=a.get_actor_scale3d(); a.set_actor_scale3d(V(z.x,z.y*9/16,z.z))
-        await live(f"{n}Sign_Garage_{i+1}",sg,(965,560,765,240,WHITE,"REBIRTH 1"),f+"/Schilder","REBIRTH 1" if PROBE else " ")
+        r=math.radians(sg[1]); k=210/1080; d=(170+220-960)*k; u=(540-583)*k; a=face(f"{n}Face_Number_{i+1}",f"number_{i+1}",((sg[0][0]+math.sin(r)*d+math.cos(r)*3,sg[0][1]-math.cos(r)*d+math.sin(r)*3,sg[0][2]+u),sg[1],90),f+"/Schilder"); z=a.get_actor_scale3d(); a.set_actor_scale3d(V(z.x,z.y*9/16,z.z))
+        await live(f"{n}Sign_Garage_{i+1}",sg,(950,637,810,200,WHITE,"REBIRTH 1"),f+"/Schilder","REBIRTH 1" if PROBE else " ")
     for k,(x,y,z,fa,w,h,t,s) in SIGN.items(): await board(n+"Sign_"+k,W(p,x,y,z),Y(p,fa),w,h,t,s,f+"/Schilder")
     for k,(img,x,y,z,fa,H,tx) in FACE.items():
         sg=(W(p,x,y,z),Y(p,fa),H); face(n+"Face_"+k,img,sg,f+"/Schilder",k=="Auto")
@@ -64,7 +55,10 @@ for p in PS:
 if "M" in PS:
     drop(["Convoy_Btn","Convoy_Btn2","Convoy_Sign","Race_Btn_Bot","Race_Btn_Player","Race_Sign","Race_Sign_Bot","Race_Sign_Player","Race_Cam_Start","Race_Cam_End"]+[f"Spawn_{i}" for i in range(1,9)])
     S.destroy_actors([a for a in S.get_all_level_actors() if a.get_class().get_name() in("BP_Creative_Player_Spawner_Prop_C",) and not a.get_actor_label().startswith("Spawn_")])
-    await knob("Convoy_Btn",(-420,-520,100),"Pull together",f"Mitte"); drop(["Convoy_Face","Race_Face"]); sg=((-700,-650,450),-135,300); face("Convoy_Face","golden_convoy",sg,"Mitte"); await live("Convoy_Sign",sg,(560,722,800,106,WHITE,"12/30  0:45"),"Mitte","SOON")
+    await knob("Convoy_Btn",(-420,-520,100),"Pull together",f"Mitte"); drop(["Convoy_Face","Race_Face"]+[f"Convoy_{k}_{i}" for k in("Face","Sign") for i in range(1,5)])
+    # Turm SM_ConvoyTower: vier Schilder, eins in jede Richtung
+    for i,yw in enumerate((0,90,180,-90)):
+        r=math.radians(yw); sg=((math.cos(r)*282,math.sin(r)*282,721),yw,320); face(f"Convoy_Face_{i+1}","golden_convoy",sg,"Mitte"); await live(f"Convoy_Sign_{i+1}",sg,(560,722,800,106,WHITE,"12/30  0:45"),"Mitte","SOON")
     await knob("Race_Btn_Bot",(-300,10340,100),"Race a bot","Rennen"); await knob("Race_Btn_Player",(300,10340,100),"Race a player","Rennen"); face("Race_Face","drag_race",((270,10800,360),-90,370),"Rennen"); await board("Race_Sign",(-350,10784,360),-90,520,300,"DRAG RACE","THE GREEN|THE GREEN","Rennen")
     await board("Race_Sign_Bot",(-300,10440,136),-90,240,56,"VS BOT","VS PLAYER","Rennen"); await board("Race_Sign_Player",(300,10440,136),-90,240,56,"VS PLAYER","VS PLAYER","Rennen")
     for i in range(6):

@@ -7,6 +7,7 @@ for bn,mn in dict(Car="Car0",Container="Container",Lock="Lock",Stand="Stand",Con
     b=unreal.load_asset(bp); BL.compile_blueprint(b); d=unreal.get_default_object(b.generated_class()); d.set_editor_property("static_mesh",m); c=d.static_mesh_component; c.set_static_mesh(m)
     if bn not in("Lock","Stand","Convoy"): c.set_collision_profile_name("NoCollision")
     BL.compile_blueprint(b); E.save_loaded_asset(b,False); out.append(f"BP_{bn} {d.get_editor_property('static_mesh').get_name()} {c.get_collision_profile_name()}")
-for i in range(10): 
-    m=unreal.load_asset(f"{R}/Meshes/SM_Car{i}"); SMS.remove_collisions(m); m.get_editor_property("body_setup").set_editor_property("collision_trace_flag",unreal.CollisionTraceFlag.CTF_USE_DEFAULT); E.save_loaded_asset(m,False)
+# Container fahren durch Spieler hindurch: ohne Huelle im Modell nehmen sie niemanden mit.
+for mn in [f"Car{i}" for i in range(10)]+["Container"]:
+    m=unreal.load_asset(f"{R}/Meshes/SM_{mn}"); SMS.remove_collisions(m); m.get_editor_property("body_setup").set_editor_property("collision_trace_flag",unreal.CollisionTraceFlag.CTF_USE_DEFAULT); E.save_loaded_asset(m,False); out.append(f"{mn} Huellen {SMS.get_simple_collision_count(m)}")
 "\n".join(out)

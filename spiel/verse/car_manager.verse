@@ -42,6 +42,9 @@ car_plot := class(creative_device):
     @editable GarageButtons:[]button_device = array{}
     @editable GarageSigns:[]billboard_device = array{}
     @editable OwnerSign:billboard_device = billboard_device{}
+    # Hoch ueber der Strecke: der Skin des Besitzers als Riese, darueber Name und Umsatz auf vier Seiten
+    @editable Skin:player_reference_device = player_reference_device{}
+    @editable SkySigns:[]billboard_device = array{}
     @editable ContainerSign:billboard_device = billboard_device{}
     @editable PitySign:billboard_device = billboard_device{}
     @editable PadSign:billboard_device = billboard_device{}
@@ -64,6 +67,8 @@ car_plot := class(creative_device):
     # Parkplatz in der Strecke: Autos, die gerade nicht fahren, und der Knopf fuer die besten Autos
     @editable ParkedCars:[]creative_prop = array{}
     @editable BestButton:button_device = button_device{}
+    # Zwei Werbeplaetze vor dem Eingang: dort stehen die besten Autos und bringen AdBonus mehr als auf der Strecke
+    @editable AdCars:[]creative_prop = array{}
     # Blaettert den Parkplatz weiter, das Schild zeigt die Seite
     @editable ParkButton:button_device = button_device{}
     @editable ParkSign:billboard_device = billboard_device{}
@@ -78,6 +83,8 @@ car_plot := class(creative_device):
     @editable GarageLocks:[]creative_prop = array{}
     # Das Auto, das der Besitzer ueber dem Kopf traegt
     @editable CarryCar:creative_prop = creative_prop{}
+    # Damit traegt die Figur das kleine Auto mit den Armen ueber dem Kopf
+    @editable CarryDevice:carryable_spawner_device = carryable_spawner_device{}
     # Tribuenen in Kaufreihenfolge
     @editable SeatProps:[]creative_prop = array{}
     # Autos auf der Strecke und deren Mitte, 30 cm unter dem Boden. Die Form der Runde steht in TrackShape.
@@ -85,12 +92,14 @@ car_plot := class(creative_device):
     @editable TrackAnchor:creative_prop = creative_prop{}
     var Owner:?car_player = false
     var BoxHomes:[]transform = array{}
+    var SignHomes:[]transform = array{}
     # Welches Auto auf welchem Strecken-Modell zu sehen ist, -1 = keins
     var Shown:[]int = array{}
     # Welches Bild gerade auf welcher Garage und auf dem Auto-Schild ist
     var GarageShown:[int]sign_kind = map{}
     var AutoShown:?sign_kind = false
     var ParkShown:[]int = array{}
+    var AdShown:[]int = array{}
 
 garage_state := enum{Empty, Busy, Ready}
 
@@ -134,10 +143,13 @@ car_player := class<unique>:
     var Racing:logic = false
     var Income:float = 0.0
     var OnTrack:int = 0
+    # Autos auf den Werbeplaetzen, bestes zuerst
+    var AdKeys:[]int = array{}
     var LowestValue:float = 0.0
     # Serie * 10 + Seltenheit
     var Offer:?int = false
     var Carry:?int = false
+    var PhoneSwitched:float = -1.0
     var Auto:logic = false
     var Music:logic = true
     var NextPull:float = 0.0
@@ -168,7 +180,8 @@ car_manager := class(creative_device):
     @editable Plots:[]car_plot = array{}
     # Goldener Konvoi in der Mitte
     @editable ConvoyButton:button_device = button_device{}
-    @editable ConvoySign:billboard_device = billboard_device{}
+    # Vier Schilder rund um den Turm, damit man den Konvoi aus jeder Richtung sieht
+    @editable ConvoySigns:[]billboard_device = array{}
     @editable ConvoyProps:[]creative_prop = array{}
     @editable ConvoyEvery:float = 600.0
     @editable ConvoySeconds:float = 90.0
@@ -202,7 +215,10 @@ car_manager := class(creative_device):
     PadRange:float = 260.0
     DropRange:float = 420.0
     StallRange:float = 330.0
-    CarryScale:float = 0.5
+    # Getragenes Auto: klein und knapp ueber dem Kopf (Figur-Mitte + 108 cm)
+    CarryScale:float = 0.15
+    CarryHeight:float = 108.0
+    CarryStep:float = 0.12
     # Das Geraet wirkt ohne Zeitgrenze; ab und zu neu, falls die Wirkung durch Neustart der Figur weg ist
     BoostAgain:float = 30.0
     # Hoehe der Autos ueber den Markern, die 30 cm unter dem Boden stehen
@@ -225,9 +241,11 @@ car_manager := class(creative_device):
         for (Plot : Plots):
             set Plot.BoxHomes = for (Box : Plot.GarageBoxes):
                 Box.GetTransform()
+            set Plot.SignHomes = for (Sign : Plot.GarageSigns):
+                Sign.GetTransform()
             WirePlot(Plot)
             ClearPlot(Plot)
-            Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace})
+            Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + Plot.AdCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace})
         Protect(ConvoyProps + RaceCars)
         ConvoyButton.InteractedWithEvent.Subscribe(OnConvoyPressed)
         PhoneKey.PressedEvent.Subscribe(OnPhoneKey)
@@ -302,6 +320,8 @@ car_manager := class(creative_device):
         Plot := AwaitFreePlot()
         Me := MakePlayer(Player, Plot)
         set Plot.Owner = option{Me}
+        Plot.Skin.Enable()
+        Plot.Skin.Register(Me.Player)
         if (set People[Player] = Me) {}
         AwaitCharacter(Player)
         Me.Hud.Build()
@@ -795,16 +815,30 @@ car_manager := class(creative_device):
             if (not Me.Found[FoundKey], set Me.Found[FoundKey] = 1, Series := CarSeries[Car], Bonus := FirstFindCash[Series][Rarity]):
                 set Me.Cash += Bonus
 
+    # Wie viele Autos dieser Art gerade auf den Werbeplaetzen stehen
+    AdCount(Me:car_player, Key:int)<transacts>:int =
+        var Found:int = 0
+        for (AdKey : Me.AdKeys, AdKey = Key):
+            set Found += 1
+        Found
+
     # Wer faehrt, faehrt weiter. Freie Plaetze fuellt das beste geparkte Auto, tauschen macht nur BEST CARS (EquipBest).
     Recalculate(Me:car_player):void =
         Slots := TrackSlots[Me.Track] or 10
         var Left:int = Slots
         var Now:[int]int = map{}
-        for (Key : KeysByValue, Left > 0, Old := Me.Driving[Key], Old > 0, Count := Me.Counts[Key]):
+        # Zuerst die Werbeplaetze: immer die besten Autos, aber hoechstens die Haelfte, damit am Anfang auch eins faehrt.
+        Room := Min(Me.Plot.AdCars.Length, Quotient[TotalCars(Me), 2] or 0)
+        var Ads:[]int = array{}
+        for (Key : KeysByValue, Ads.Length < Room, Count := Me.Counts[Key]):
+            for (Number := 1..Min(Count, Room - Ads.Length)):
+                set Ads += array{Key}
+        set Me.AdKeys = Ads
+        for (Key : KeysByValue, Left > 0, Old := Me.Driving[Key], Old > 0, Owned := Me.Counts[Key], Count := Owned - AdCount(Me, Key)):
             Used := Min(Left, Min(Old, Count))
             set Left -= Used
             if (set Now[Key] = Used) {}
-        for (Key : KeysByValue, Left > 0, Count := Me.Counts[Key]):
+        for (Key : KeysByValue, Left > 0, Owned := Me.Counts[Key], Count := Owned - AdCount(Me, Key)):
             Old := Now[Key] or 0
             Used := Min(Left, Count - Old)
             if (Used > 0):
@@ -814,7 +848,9 @@ car_manager := class(creative_device):
         var Sum:float = 0.0
         var Lowest:float = 0.0
         var BestParked:float = 0.0
-        for (Key : KeysByValue, Value := KeyValues[Key], Count := Me.Counts[Key], Count > 0):
+        for (Key : Me.AdKeys, Value := KeyValues[Key]):
+            set Sum += Value * (1.0 + AdBonus)
+        for (Key : KeysByValue, Value := KeyValues[Key], Owned := Me.Counts[Key], Count := Owned - AdCount(Me, Key), Count > 0):
             Used := Now[Key] or 0
             if (Used > 0):
                 set Sum += Value * Used
@@ -838,7 +874,7 @@ car_manager := class(creative_device):
     # So viele Seiten hat der Parkplatz, mindestens eine.
     ParkPages(Me:car_player)<transacts>:int =
         Size := Max(1, Me.Plot.ParkedCars.Length)
-        Max(1, Quotient[Max(0, TotalCars(Me) - Me.OnTrack) + Size - 1, Size] or 1)
+        Max(1, Quotient[Max(0, TotalCars(Me) - Me.OnTrack - Me.AdKeys.Length) + Size - 1, Size] or 1)
 
     # Die naechsten geparkten Autos in die Buchten stellen, nach der letzten Seite wieder die besten.
     NextParked(Me:car_player):void =
@@ -854,7 +890,7 @@ car_manager := class(creative_device):
     ParkedKeys(Me:car_player, Most:int)<transacts>:[]int =
         var Keys:[]int = array{}
         for (Key : KeysByValue, Count := Me.Counts[Key]):
-            Driving := Me.Driving[Key] or 0
+            Driving := (Me.Driving[Key] or 0) + AdCount(Me, Key)
             for (Number := 1..Count - Driving, Keys.Length < Most):
                 set Keys += array{Key}
         Keys
@@ -895,6 +931,11 @@ car_manager := class(creative_device):
 
     OnPhoneKey(Agent:agent):void =
         if (Player := player[Agent], Me := People[Player], Me.Active?, not Me.Racing?):
+            # Ein Druck darf nicht gleich wieder umschalten.
+            Now := GetSimulationElapsedTime()
+            if (Now - Me.PhoneSwitched < 0.3):
+                return
+            set Me.PhoneSwitched = Now
             if (Me.Phone.IsOpen()?):
                 Me.Phone.Close()
             else:
@@ -938,9 +979,22 @@ car_manager := class(creative_device):
             Me.Hud.PhoneMode(false)
             Sleep(0.0)
 
+    # Wer laufen kann, dem hat das Handy die Eingabe verloren (zum Beispiel nach dem Fortnite-Menue).
+    # Dann reagiert auch das X nicht mehr, also schliesst es sich beim Weglaufen selbst.
     PhoneRefresh(Me:car_player)<suspends>:void =
+        var Ticks:int = 0
+        var Place:vector3 = vector3{}
         loop:
             Sleep(1.0)
+            if (not Me.Phone.IsOpen()?):
+                set Ticks = 0
+            else if (Character := Me.Player.GetFortCharacter[]):
+                Here := Character.GetTransform().Translation
+                set Ticks += 1
+                if (Ticks = 2):
+                    set Place = Here
+                else if (Ticks > 2, Distance(Here, Place) > 150.0):
+                    Me.Phone.Close()
             if (Me.Phone.IsOpen()?):
                 Me.Phone.Refresh(PhoneState(Me))
 
@@ -962,7 +1016,7 @@ car_manager := class(creative_device):
         var Cars:[]phone_car = array{}
         for (Key : KeysByValue, Count := Me.Counts[Key], Count > 0, Value := KeyValues[Key], Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Level := Mod[Key, 10]):
             ValueText := FormatCash(Value)
-            set Cars += array{phone_car{Car := Car, Rarity := Rarity, Level := Level, Count := Count, Driving := Me.Driving[Key] or 0, Income := "{ValueText}/s"}}
+            set Cars += array{phone_car{Car := Car, Rarity := Rarity, Level := Level, Count := Count, Driving := (Me.Driving[Key] or 0) + AdCount(Me, Key), Income := "{ValueText}/s"}}
         var Counts:[]int = array{}
         var Best:[]int = array{}
         for (Car -> Name : CarNames, Rarity -> RarityName : RarityNames):
@@ -989,7 +1043,7 @@ car_manager := class(creative_device):
             ToLegendary := Max(1, PityLegendary - Me.SinceLegendary)
             ToMythic := Max(1, PityMythic - Me.SinceMythic)
             Slots := "{Me.OnTrack}/{Slots}"
-            Parked := Max(0, TotalCars(Me) - Me.OnTrack)
+            Parked := Max(0, TotalCars(Me) - Me.OnTrack - Me.AdKeys.Length)
             Cars := Cars
             Best := Best
             Counts := Counts
@@ -1043,7 +1097,7 @@ car_manager := class(creative_device):
         var Sold:int = 0
         var Money:float = 0.0
         for (Key : KeysByValue, Count := Me.Counts[Key], Count > 0, Value := KeyValues[Key]):
-            Stay := Min(Count, Me.Driving[Key] or 0)
+            Stay := Min(Count, (Me.Driving[Key] or 0) + AdCount(Me, Key))
             set Sold += Count - Stay
             set Money += Value * 30.0 * (Count - Stay)
             if (Stay > 0):
@@ -1239,7 +1293,9 @@ car_manager := class(creative_device):
         IncomeText := FormatCash(Me.Income)
         Slots := TrackSlots[Me.Track] or 0
         Plot.OwnerSign.Write(OwnerText(Me.Player, IncomeText))
-        Parked := Max(0, TotalCars(Me) - Me.OnTrack)
+        for (Sign : Plot.SkySigns):
+            Sign.Write(OwnerText(Me.Player, IncomeText))
+        Parked := Max(0, TotalCars(Me) - Me.OnTrack - Me.AdKeys.Length)
         ParkedText := if (Parked > 0) then "  +{Parked} PARKED" else ""
         Plot.SlotSign.Write(CarText("{Me.OnTrack}/{Slots}{ParkedText}"))
         Plot.TruckSign.Write(CarText(UpgradeText(Me, Me.Truck, TruckPrices, TruckRebirths)))
@@ -1295,6 +1351,15 @@ car_manager := class(creative_device):
             else:
                 Prop.Hide()
         set Plot.ParkShown = Waiting
+        for (Index -> Prop : Plot.AdCars):
+            Old := Plot.AdShown[Index] or -1
+            if (Key := Me.AdKeys[Index]):
+                if (Key <> Old):
+                    DressCar(Prop, Key)
+                    Prop.Show()
+            else:
+                Prop.Hide()
+        set Plot.AdShown = Me.AdKeys
 
     BestKey(Me:car_player)<transacts>:int =
         var Best:?int = false
@@ -1302,19 +1367,67 @@ car_manager := class(creative_device):
             set Best = option{Key}
         Best? or StartCarKey
 
+    # Haelt die Figur das kleine Auto? Sonst nochmal in die Haende geben.
+    Held(Me:car_player)<transacts><decides>:void =
+        Holder := Me.Plot.CarryDevice.CarryingAgent?
+        Holder = Me.Player
+
+    # Mit den Armen tragen. Klappt das mehrmals nicht, schwebt das Auto ueber dem Kopf (FloatStep), damit man es immer sieht.
     CarryLoop(Me:car_player)<suspends>:void =
+        Device := Me.Plot.CarryDevice
+        var InHands:logic = false
+        var Tries:int = 0
+        loop:
+            if (Key := Me.Carry?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
+                if (Held[Me]):
+                    set Tries = 0
+                    Sleep(0.2)
+                else if (Tries < 4):
+                    set Tries += 1
+                    set InHands = true
+                    DressMini(Device, Key)
+                    if (not Device.IsSpawned[]):
+                        Device.Spawn()
+                        Sleep(0.1)
+                    Device.ForcePlayerToCarry(Me.Player)
+                    Sleep(0.4)
+                else:
+                    Device.Despawn()
+                    set InHands = false
+                    race:
+                        FloatCar(Me)
+                        # Nach einer Weile wieder mit den Armen versuchen, zum Beispiel nach einer Rutschpartie
+                        Sleep(6.0)
+                    Me.Plot.CarryCar.Hide()
+                    set Tries = 0
+            else:
+                if (InHands?):
+                    set InHands = false
+                    Device.Despawn()
+                set Tries = 0
+                Sleep(0.2)
+
+    FloatCar(Me:car_player)<suspends>:void =
         var Visible:logic = false
+        var LastPlace:vector3 = vector3{}
+        var LastTime:float = 0.0
         Prop := Me.Plot.CarryCar
         loop:
             if (Key := Me.Carry?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
                 Here := Character.GetTransform()
-                # Halb so gross und hoeher, sonst verdeckt der Unterboden den halben Bildschirm.
+                Now := GetSimulationElapsedTime()
+                # Dorthin zielen, wo die Figur am Ende des Schritts ist, sonst haengt das Auto beim Rennen hinterher.
+                # Bei einem Teleport (sehr grosser Weg) nicht vorausrechnen.
+                Way := Here.Translation - LastPlace
+                Ahead := if (Visible?, Now - LastTime > 0.01, Distance(Here.Translation, LastPlace) < 600.0) then Way * (CarryStep / (Now - LastTime)) else vector3{}
+                set LastPlace = Here.Translation
+                set LastTime = Now
                 Above := transform:
-                    Translation := Here.Translation + vector3{X := 0.0, Y := 0.0, Z := 175.0}
+                    Translation := Here.Translation + Ahead + vector3{X := 0.0, Y := 0.0, Z := CarryHeight}
                     Rotation := Here.Rotation
                     Scale := vector3{X := CarryScale, Y := CarryScale, Z := CarryScale}
                 if (Visible?):
-                    Prop.MoveTo(Above, 0.12)
+                    Prop.MoveTo(Above, CarryStep)
                     # MoveTo darf sofort zurueckkommen, dann waere das eine Endlosschleife.
                     Sleep(0.0)
                 else:
@@ -1324,10 +1437,7 @@ car_manager := class(creative_device):
                     Prop.Show()
                     Sleep(0.0)
             else:
-                if (Visible?):
-                    set Visible = false
-                    Prop.Hide()
-                Sleep(0.2)
+                return
 
     OwnerText<localizes>(Who:agent, Income:string):message = "{Who}\n{Income}/s"
 
@@ -1360,6 +1470,11 @@ car_manager := class(creative_device):
         if (Face := Plot.GarageFaces[Index], not Plot.GarageShown[Index] = Kind):
             if (set Plot.GarageShown[Index] = Kind) {}
             SignFace(Face, Kind)
+            # Im Bild mit der Uhr sitzt das Textfeld hoeher und weiter links als beim Preis.
+            if (Sign := Plot.GarageSigns[Index], Home := Plot.SignHomes[Index], First := Plot.SignHomes[0], Second := Plot.SignHomes[1]):
+                Left := (Second.Translation - First.Translation) * (23.0 / Max(1.0, Distance(Second.Translation, First.Translation)))
+                Shift := if (Kind = sign_kind.GarageCountdown) then Left + vector3{X := 0.0, Y := 0.0, Z := 22.0} else vector3{}
+                if (Sign.TeleportTo[Home.Translation + Shift, Home.Rotation]) {}
 
     SetAutoFace(Plot:car_plot, Kind:sign_kind):void =
         if (not Plot.AutoShown? = Kind):
@@ -1368,6 +1483,10 @@ car_manager := class(creative_device):
 
     ClearPlot(Plot:car_plot):void =
         Plot.OwnerSign.Write(CarText("FREE PLOT\nNO OWNER YET"))
+        for (Sign : Plot.SkySigns):
+            Sign.Write(CarText("FREE PLOT"))
+        Plot.Skin.Clear()
+        Plot.Skin.Disable()
         for (Sign : array{Plot.ContainerSign, Plot.PitySign, Plot.PadSign, Plot.SlotSign, Plot.TruckSign, Plot.TrackSign, Plot.SeatsSign, Plot.RebirthSign, Plot.MythicSign, Plot.TruckLevel, Plot.TrackLevel, Plot.SeatsLevel, Plot.RebirthLevel, Plot.LuckSign, Plot.GiftSign}):
             Sign.Write(CarText(" "))
         for (Index -> Sign : Plot.GarageSigns):
@@ -1378,12 +1497,16 @@ car_manager := class(creative_device):
         for (Prop : Plot.ParkedCars):
             Prop.Hide()
         set Plot.ParkShown = array{}
+        for (Prop : Plot.AdCars):
+            Prop.Hide()
+        set Plot.AdShown = array{}
         for (Prop : Plot.GarageBoxes):
             Prop.Hide()
         for (Prop : Plot.GarageLocks):
             Prop.Hide()
         Plot.Container.Hide()
         Plot.CarryCar.Hide()
+        Plot.CarryDevice.Despawn()
         set Plot.Shown = array{}
         for (Prop : Plot.SeatProps):
             Prop.Hide()
@@ -1453,7 +1576,8 @@ car_manager := class(creative_device):
             if (Left <= 0.0):
                 break
             TimeText := FormatTime(Left)
-            ConvoySign.Write(CarText("{ConvoyPulls}/{Needed}  {TimeText}"))
+            for (Sign : ConvoySigns):
+                Sign.Write(CarText("{ConvoyPulls}/{Needed}  {TimeText}"))
             Sleep(0.25)
         set ConvoyOpen = false
         ShowConvoy(false)
@@ -1489,7 +1613,8 @@ car_manager := class(creative_device):
             ConvoyButton.Enable()
         else:
             ConvoyButton.Disable()
-            ConvoySign.Write(CarText("SOON"))
+            for (Sign : ConvoySigns):
+                Sign.Write(CarText("SOON"))
 
     ToastAll(Title:string, Line:string, Tone:color, Seconds:float):void =
         for (Player -> Me : People, Me.Active?):

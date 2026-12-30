@@ -1,7 +1,18 @@
-# Testliste, zweiter Test
+# Testliste, dritter Test
 
 Pro Punkt reicht "geht" oder "geht nicht" + kurz was passiert, am besten mit Clip.
 Einstellung: 1080p, einmal Performance-Modus, einmal normal.
+
+## Ganz neu (zuerst in UEFN die Änderungen übertragen)
+A. Schriften: Stehen auf allen Schildern wieder Preise, Zahlen und Texte?
+B. Tragen: Hält die Figur das kleine Auto mit den Armen über dem Kopf? Bist du dabei zu langsam? Verschwindet es beim Abgeben?
+C. Container: 10-mal ziehen und dabei dranstehen oder draufspringen. Nimmt er dich noch mit?
+D. Riesenfigur: Trägt sie deinen Skin? Stehen darüber dein Name und dein Umsatz? Vom anderen Ende der Map lesbar?
+E. Werbeplätze: Stehen ab 4 Autos links und rechts vom Eingang deine 2 besten?
+F. Golden Convoy: Sind Schild und Countdown von allen vier Seiten lesbar?
+G. Klettern: Geht es nirgends mehr? Bleibst du irgendwo hängen?
+H. Unsichtbare Wände: Kommst du irgendwo hinter die Plätze?
+I. Handy: Geht es jedes Mal zu, auch mit Klick daneben? Sind die grauen Teile weg?
 
 ## Neu seit dem ersten Test
 1. Trailer: Läuft er beim Start, versteht man danach, was man tun muss, geht SKIP?

@@ -47,6 +47,24 @@ DressCar(Prop:creative_prop, Key:int):void =
         Prop.SetMesh(Body)
         Prop.SetMaterial(KeyPaint(Key), ?Index := 0)
 
+MiniMeshes()<transacts>:[]mesh = array:
+    CarArt.Meshes.SM_Mini0_asset
+    CarArt.Meshes.SM_Mini1_asset
+    CarArt.Meshes.SM_Mini2_asset
+    CarArt.Meshes.SM_Mini3_asset
+    CarArt.Meshes.SM_Mini4_asset
+    CarArt.Meshes.SM_Mini5_asset
+    CarArt.Meshes.SM_Mini6_asset
+    CarArt.Meshes.SM_Mini7_asset
+    CarArt.Meshes.SM_Mini8_asset
+    CarArt.Meshes.SM_Mini9_asset
+
+# Kleines Auto fuer die Haende
+DressMini(Device:carryable_spawner_device, Key:int):void =
+    if (Body := MiniMeshes()[Quotient[Key, 100]]):
+        Device.SetCarryableMesh(Body)
+        Device.SetCarryableMaterial(KeyPaint(Key), ?Index := 0)
+
 # Slot 0 Seltenheit, Slot 1 Serie. Offer = Serie * 10 + Seltenheit
 DressContainer(Prop:creative_prop, Offer:int):void =
     Prop.SetMaterial(RarityPaint(Mod[Offer, 10] or 0), ?Index := 0)

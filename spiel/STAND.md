@@ -1,4 +1,16 @@
-# AKTUELL 30.12.2026, 02:10: bereit fuer den zweiten Test
+# AKTUELL 30.12.2026, 03:20: dritter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
+Eingebaut, gebaut (SUCCESS), verbunden (all fine), 338 Teile gueltig, 6 Plaetze gleich:
+- Tragen mit den Armen: 48_carry.py (carryable_spawner je Platz, Werfen/Fallenlassen aus), kleine Autos 10e_mini.py, Code CarryLoop/DressMini. Klappt ForcePlayerToCarry 4-mal nicht, schwebt das Auto ueber dem Kopf (FloatCar).
+- Container ohne Huelle (15_props), Garagenziffer/Preis mittig, 8 graue Verse-Geraete versteckt (72), Handy schliesst auch per Klick daneben.
+- Werbeplaetze: 26_ads.py, 2 je Eingang, ZUSAETZLICH zur Strecke, immer die besten Autos (hoechstens die Haelfte aller), AdBonus 0.05. Bild 12c_werbung.py.
+- Konvoi-Turm mit 4 Schildern (ConvoySigns), Riesenfigur + Name + Umsatz ueber jedem Plot (27_skin.py, player_reference_device, 12-fach; SkySigns).
+- Klettern + Wandsprung aus (IslandSettings bAllowMantling, bAllowWallKick). Enge unsichtbare Waende (25_walls.py, 14 Stueck).
+- Letzte Trailer-Kamera zeigt jetzt die Riesenfigur.
+Modelle dazu: models/extra.py -> out_extra, Import 10f_extra.py (ONLYNEW=...).
+LEHRE: Nach Verse-Aenderungen im laufenden Testspiel sind alle Live-Texte leer, bis in UEFN "Push Changes" gemacht wird (Log: letzter Push 02:56, Umbau 03:01).
+OFFEN: Handy in der Hand (Custom Inventory ist seit 02:56 an, bIsCustomInventoryAllowed true; braucht held_item_template, evtl. Inventar-Stil BR), IntroAlways vor dem Veroeffentlichen auf False.
+
+# Vorher 30.12.2026, 02:10: bereit fuer den zweiten Test
 IN UEFN fertig, verbunden (50_wire "all fine", zweimal), gebaut (SUCCESS), gespeichert: runde Modelle, neue Zonen, begehbarer Parkplatz (12 Buchten), BEST CARS, NEXT CARS, oranges Handy, Trailer (6 Kameras je Platz angesehen), Kartenrand, unsichtbare Waende (25_walls.py), Speedboost, Namen, Sprint.
 IM SPIEL NOCH NICHTS DAVON GETESTET. Pruefen: TESTLISTE.md.
 IntroAlways=True nur zum Testen (VALUES in 50_wire_map.py), VOR DEM VEROEFFENTLICHEN AUF False.

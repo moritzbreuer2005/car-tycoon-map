@@ -608,8 +608,22 @@ car_phone := class<unique>:
                 UiArea(Mark, X - 5.0, 748.0, 110.0, 110.0)
                 PhoneSpot(Tab, X + 5.0, 758.0, 90.0, 90.0)
         Body := canvas{Slots := AllSlots}
+        # Ein Klick neben das Handy schliesst es auch.
+        Outside := button:
+            Slot := button_slot:
+                Widget := UiFill(MakeColorFromHex("0B1A3C"), 0.35)
+                HorizontalAlignment := horizontal_alignment.Fill
+                VerticalAlignment := vertical_alignment.Fill
+                Padding := margin{Left := 0.0, Top := 0.0, Right := 0.0, Bottom := 0.0}
+        Outside.OnClick().Subscribe(OnClose)
+        Everywhere := canvas_slot:
+            Anchors := anchors{Minimum := vector2{X := 0.0, Y := 0.0}, Maximum := vector2{X := 1.0, Y := 1.0}}
+            Offsets := margin{Left := 0.0, Top := 0.0, Right := 0.0, Bottom := 0.0}
+            Alignment := vector2{X := 0.0, Y := 0.0}
+            SizeToContent := false
+            Widget := Outside
         phone_shell:
-            Root := canvas{Slots := array{UiPinned(Body, 0.5, 0.0, -0.5 * PhW, PhTop, PhW, PhH)}}
+            Root := canvas{Slots := array{Everywhere, UiPinned(Body, 0.5, 0.0, -0.5 * PhW, PhTop, PhW, PhH)}}
             Stage := NewStage
             Title := NewTitle
             Cash := NewCash

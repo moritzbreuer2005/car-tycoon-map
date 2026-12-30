@@ -20,3 +20,15 @@ def sm(label,name,loc,yaw=0,folder="Welt",k=1,shadow=True):
 def prop(label,bp,loc,yaw=0,folder="Props"):
     # Bewegliches Modell, das Verse steuert (creative_prop)
     a=S.spawn_actor_from_class(unreal.load_asset(f"{R}/Props/BP_{bp}").generated_class(),V(*loc),unreal.Rotator(roll=0,pitch=0,yaw=yaw)); a.set_actor_label(label); a.set_folder_path(folder); return a
+# Beschriftung mit Live-Text, von 40_devices.py und 27_skin.py benutzt
+import math
+BOPT={"Font":'(FontObject="/FortUILibrary/Fonts/Burbank.Burbank",FontTypeface="Medium")',"TextJustification":"Center","Outline":"None","ShowBorder":"False","Resolution Multiplier":2.0}
+def settle(a,t,ts,lines,sc):
+    # Mitte des Textblocks genau auf Punkt t setzen (nach der Schriftflaeche, nicht nach dem Geraet)
+    w=a.get_components_by_class(unreal.WidgetComponent)[0].get_world_location(); p=a.get_actor_location(); up=(56-.75*ts-(lines-1)*.625*ts)*sc
+    a.set_actor_location(V(p.x+t[0]-w.x,p.y+t[1]-w.y,p.z+t[2]-up-w.z),False,False)
+async def board(label,loc,face,w,h,text,probe,folder,color="(R=1.000000,G=1.000000,B=1.000000,A=1.000000)"):
+    # probe = laengster Text, der dort je steht, Zeilen mit | getrennt
+    L=probe.split("|"); n=max(map(len,L)); ts=max(8,min(24,int(290/(.6*n)))); sc=min(h*.86/((1+1.25*(len(L)-1))*ts),w*.95/(n*.6*ts))
+    a,e=await dev(label,"billboard",loc,((face+90+180)%360)-180,folder,{**BOPT,"Text":text,"TextSize":ts,"TextColor":color}); out.extend(e)
+    a.set_actor_scale3d(V(sc,sc,sc)); settle(a,loc,ts,len(L),sc)
