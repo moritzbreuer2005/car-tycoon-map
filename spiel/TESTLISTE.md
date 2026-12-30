@@ -15,7 +15,10 @@ H. Unsichtbare Wände: Kommst du irgendwo hinter die Plätze?
 I. Handy: Geht es jedes Mal zu, auch mit Klick daneben? Sind die grauen Teile weg?
 
 J. Handy in der Hand: Hältst du das orange Funkgerät? Öffnet ein Klick damit das Menü? Kommt es nach dem Tragen und nach einem Rennen wieder?
-M. Lebensanzeige weg? Nur noch ein Slot zu sehen? Spitzhacken-Taste: Handy weg (bloße Hände) und wieder da? Danach auch nach einem Respawn prüfen.
+M. Lebensanzeige weg? Nur zwei Slots zu sehen (Handy und leer)? Lässt sich der leere Slot anwählen? Spitzhacken-Taste: Handy weg (bloße Hände) und wieder da? Danach auch nach einem Respawn prüfen.
+N. Tragen mit Auto: Tempo gut, zu langsam oder zu schnell?
+O. Auto Pull an: Reagieren Hebel, Kaufen, Garagen und Upgrades noch? Wenn nicht: welcher Knopf, und kommt eine rote Meldung?
+P. Musik: laut genug?
 K. Trailer (zu zweit): Einer geht raus und kommt wieder rein, während der andere spielt. Läuft der Trailer von vorne?
 L. Zweizeilige Schilder (PULL THE LEVER, Name am Eingang, Rennen): Sitzt die Schrift mittig im Feld?
 

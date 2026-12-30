@@ -22,4 +22,8 @@ else:
     A=al()
     for l,o in(("PhoneKey",KEYOPT),("Boost",MODOPT)): out+=[f"{l}.{e}" for e in await set_options(A[l],o)]
     out+=await set_options(i,ISLAND)
+    # Schub beim Tragen: 1.25 ist ein Startwert, die Bremse durch das Tragen ist nirgends auslesbar
+    if "CarryBoost" not in A: a,e=await dev("CarryBoost",MOD,(-1100,-2900,-200),0,"Mitte",{}); out+=e; A["CarryBoost"]=a
+    out+=await set_options(A["CarryBoost"],{**MODOPT,"Speed":globals().get("CARRY",1.25)})
+    out+=[l+" "+o["name"]+"="+o["currentValue"] for l in("Boost","CarryBoost") for o in await options(A[l]) if o["name"] in("Speed","InfiniteDuration","VisibleDuringGame")]
 "\n".join(out)

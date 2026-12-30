@@ -1,0 +1,3 @@
+# Musiklautstaerke, 0.87 war dem Besitzer zu leise (30.12.2026). VOL=...
+a=al()["Snd_Music"]; out+=await set_options(a,{"Volume":globals().get("VOL",1.15)})
+out+=[o["name"]+"="+o["currentValue"] for o in await options(a,"Volume") if o["name"]=="Volume"]; "\n".join(out)

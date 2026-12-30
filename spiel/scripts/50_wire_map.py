@@ -4,7 +4,7 @@ def seq(p,n): return [p.format(i) for i in range(1,n+1)]
 KINDS={"tp":"Teleporter","cam":"Camera","audio":"Audio","key":"Input","boost":"Modulator","carry":"Carryable","skin":"PlayerRef","remote":"SignalRemote","granter":"ItemGranter"}
 MAP={"Manager":{"Plots":("verse",seq("Plot_{}",6)),"ConvoyButton":("button","Convoy_Btn"),"ConvoySigns":("board",seq("Convoy_Sign_{}",6)),"ConvoyProps":("prop",["Convoy_Truck"]),
  "PhoneRemote":("remote","PhoneRemote"),"PhoneGranter":("granter","PhoneGranter"),"RaceBotButton":("button","Race_Btn_Bot"),"RacePlayerButton":("button","Race_Btn_Player"),"RaceSign":("board","Race_Sign"),"RaceCars":("prop",seq("Race_Car_{}",2)),"RaceStarts":("prop",seq("Race_Start_{}",2)),"RaceEnds":("prop",seq("Race_End_{}",2)),
- "RaceStartCamera":("cam","Race_Cam_Start"),"RaceEndCamera":("cam","Race_Cam_End"),"Sounds":("verse","Sounds"),"PhoneKey":("key","PhoneKey"),"Boost":("boost","Boost")},
+ "RaceStartCamera":("cam","Race_Cam_Start"),"RaceEndCamera":("cam","Race_Cam_End"),"Sounds":("verse","Sounds"),"PhoneKey":("key","PhoneKey"),"Boost":("boost","Boost"),"CarryBoost":("boost","CarryBoost")},
  "Sounds":{k:("audio","Snd_"+k) for k in "Lever Drop Buy Denied Ready GarageOpen RevealCommon RevealRare RevealMythic Cash Upgrade Merge Rebirth Gift ConvoyHorn ConvoyDone RaceBeep RaceGo ShiftPerfect ShiftBad RaceWon RaceLost Music".split()}}
 for p in range(1,7):
     n=f"P{p}_"

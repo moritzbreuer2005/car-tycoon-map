@@ -1,6 +1,9 @@
 # AKTUELL 30.12.2026, vierter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
 - Handy in der Hand = Epics Signalfernsteuerung legendaer (52_remote.py: PhoneRemote, PhoneGranter; Code HoldPhone, Klick -> OnPhoneKey). Kein held_item_template noetig. Taste (Harvesting Tool) schaltet jetzt Handy / blosse Haende um (OnHandKey), das Menue geht per Klick auf; nur ohne Handy im Slot oeffnet die Taste das Menue.
-- Lebens- und Schildanzeige aus, Waffenleiste hat 1 Slot (CleanHud, OneSlot in car_manager.verse). Nicht im Spiel getestet.
+- Lebens- und Schildanzeige aus, Waffenleiste hat 2 Slots, Handy und leer = blosse Haende (CleanHud, TwoSlots in car_manager.verse). Nicht im Spiel getestet.
+- Tragen schneller: Geraet CarryBoost x1.25 (47_phone_boost.py "CARRY=..."). Wunsch = Mitte zwischen Tragetempo und normal; die Bremse ist nicht auslesbar, 1.25 ist geschaetzt.
+- Auto Pull: Hebel und Kaufen von Hand haben 8 s Vorrang (TakeOver, AutoHold). Vorher sperrte die Automatik den Hebel und die Toene waren stumm.
+- Musik 1.15 statt 0.87 (53_music.py).
 - Skin ohne Plattform und ohne Rahmen, Fuesse auf 20 m, Name darueber (SkySigns), Verdienst darunter (SkyCash). Den grauen Sockel zeigt nur der Editor (hidden_in_game).
 - Konvoi-Kegel (models/extra.py cone, 26_ads.py) ueber der Mitte, 6 Schilder zweizeilig, zeigt auch die Zeit bis zum naechsten Konvoi. Turm und Bildschilder weg.
 - Zeilenabstand der Billboards = 1.71 x Buchstabenhoehe (vorher 1.25 angenommen), in common.py board/settle. Nur Textschilder neu: 40_devices.py "ONLYBOARDS=True".

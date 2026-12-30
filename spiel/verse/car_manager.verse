@@ -145,6 +145,8 @@ car_player := class<unique>:
     var ParkPage:int = 0
     var Boosted:logic = false
     var BoostAt:float = 0.0
+    var CarryFast:logic = false
+    var CarryFastAt:float = 0.0
     var Racing:logic = false
     var Income:float = 0.0
     var OnTrack:int = 0
@@ -156,6 +158,8 @@ car_player := class<unique>:
     var Carry:?int = false
     var PhoneSwitched:float = -1.0
     var Auto:logic = false
+    # Bis dahin haelt sich die Automatik zurueck, weil der Spieler selbst zieht oder kauft
+    var AutoHold:float = 0.0
     var Music:logic = true
     var NextPull:float = 0.0
     var LuckUntil:float = 0.0
@@ -209,6 +213,8 @@ car_manager := class(creative_device):
     @editable PhoneRemote:signal_remote_manager_device = signal_remote_manager_device{}
     @editable PhoneGranter:item_granter_device = item_granter_device{}
     @editable Boost:movement_modulator_device = movement_modulator_device{}
+    # Schub beim Tragen, gleicht einen Teil der Bremse durch das Tragen aus. Staerke am Geraet (47_phone_boost.py)
+    @editable CarryBoost:movement_modulator_device = movement_modulator_device{}
     # Vorspann nur beim allerersten Besuch. Zum Testen true: dann bei jedem Beitritt.
     @editable IntroAlways:logic = true
 
@@ -352,16 +358,16 @@ car_manager := class(creative_device):
             CarryLoop(Me)
             HoldPhone(Me)
 
-    # Keine Lebensanzeige (niemand kann Schaden nehmen) und nur ein Slot: der fuer das Handy
+    # Keine Lebensanzeige (niemand kann Schaden nehmen) und nur zwei Slots: Handy und leer (blosse Haende)
     CleanHud(Player:player):void =
         Hidden:[]hud_element_identifier = array{creative_hud_identifier_health{}, creative_hud_identifier_health_numbers{}, creative_hud_identifier_shields{}, creative_hud_identifier_shield_numbers{}}
         GetPlayspace().GetHUDController().HideElementsForPlayer(Player, Hidden)
-        OneSlot(Player)
+        TwoSlots(Player)
 
-    OneSlot(Player:player):void =
+    TwoSlots(Player:player):void =
         for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
-            if (not Bar.GetMaxSlots[] = 1):
-                Bar.SetMaxSlots(1)
+            if (not Bar.GetMaxSlots[] = 2):
+                Bar.SetMaxSlots(2)
 
     # Das Handy im Slot. Etwas anderes kann dort nicht liegen.
     FindPhone(Player:player)<transacts><decides>:item_component =
@@ -385,7 +391,7 @@ car_manager := class(creative_device):
     HoldPhone(Me:car_player)<suspends>:void =
         loop:
             if (not Me.Carry?, not Me.Racing?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
-                OneSlot(Me.Player)
+                TwoSlots(Me.Player)
                 PhoneGranter.GrantItem(Me.Player)
             Sleep(2.0)
 
@@ -663,6 +669,7 @@ car_manager := class(creative_device):
                 Changed(Me)
             CheckStall(Me, Here)
             CheckBoost(Me, Here)
+            CheckCarryBoost(Me)
 
     # Wer neben ein geparktes Auto tritt, sieht einmal, was es ist.
     CheckStall(Me:car_player, Here:vector3):void =
@@ -691,6 +698,18 @@ car_manager := class(creative_device):
             set Me.Boosted = false
             Boost.Deactivate(Me.Player)
 
+    # Wer ein Auto traegt, bekommt einen Schub. Draussen wirkt schon der andere, beide zusammen waeren zu viel.
+    CheckCarryBoost(Me:car_player):void =
+        Now := GetSimulationElapsedTime()
+        if (Me.Carry?, not Me.Boosted?):
+            if (not Me.CarryFast? or Now >= Me.CarryFastAt):
+                set Me.CarryFast = true
+                set Me.CarryFastAt = Now + BoostAgain
+                CarryBoost.Activate(Me.Player)
+        else if (Me.CarryFast?):
+            set Me.CarryFast = false
+            CarryBoost.Deactivate(Me.Player)
+
     # Abstand flach gemessen, die Marker stehen unter dem Boden.
     Near(Here:vector3, Marker:creative_prop, Range:float)<decides><transacts>:void =
         Marker.IsValid[]
@@ -709,8 +728,12 @@ car_manager := class(creative_device):
         if (Player := player[Agent], Me := People[Player], Me.Active?):
             if (Plot.Owner? = Me):
                 case (Action):
-                    car_action.Pull => Pull(Me)
-                    car_action.Buy => Buy(Me)
+                    car_action.Pull =>
+                        TakeOver(Me)
+                        Pull(Me)
+                    car_action.Buy =>
+                        TakeOver(Me)
+                        Buy(Me)
                     car_action.Auto => ToggleAuto(Me)
                     car_action.Truck => UpgradeTruck(Me)
                     car_action.Track => UpgradeTrack(Me)
@@ -777,13 +800,23 @@ car_manager := class(creative_device):
         Rarity := RarityNames[Mod[Offer, 10]] or "?"
         "{Rarity} {Series}"
 
+    AutoRuns(Me:car_player)<decides><transacts>:void =
+        Me.Auto?
+        GetSimulationElapsedTime() >= Me.AutoHold
+
+    # Die eigene Hand hat Vorrang: Automatik kurz anhalten und ihre Wartezeit am Hebel aufheben, sonst geht der Druck ins Leere.
+    TakeOver(Me:car_player):void =
+        if (AutoRuns[Me]):
+            set Me.NextPull = 0.0
+        set Me.AutoHold = GetSimulationElapsedTime() + 8.0
+
     # Ein nicht gekaufter Container geht dabei in die Presse. Ziehen ist immer kostenlos.
     Pull(Me:car_player):void =
         Now := GetSimulationElapsedTime()
         if (Now >= Me.NextPull):
             set Me.NextPull = Now + PullSeconds
             set Me.Pulls += 1
-            if (not Me.Auto?):
+            if (not AutoRuns[Me]):
                 Sounds.LeverFor(Me.Player)
             set Me.SinceLegendary += 1
             set Me.SinceMythic += 1
@@ -833,7 +866,7 @@ car_manager := class(creative_device):
                 set Bay.State = garage_state.Busy
                 ShowOffer(Me)
                 ShowBaySign(Me, Index)
-                if (not Me.Auto?):
+                if (not AutoRuns[Me]):
                     Sounds.BuyFor(Me.Player)
                 spawn{SendBox(Me, Index, Offer)}
                 Save(Me)
@@ -851,7 +884,7 @@ car_manager := class(creative_device):
             if (Box.TeleportTo[From.Translation, From.Rotation]) {}
             Box.Show()
             Box.MoveTo(Home.Translation, Home.Rotation, 1.2)
-            if (Me.Active?, not Me.Auto?):
+            if (Me.Active?, not AutoRuns[Me]):
                 Sounds.DropFor(Me.Player)
 
     OpenBay(Me:car_player, Index:int, Bay:car_garage):void =
@@ -1305,6 +1338,7 @@ car_manager := class(creative_device):
             Me.Hud.Toast("AUTO PULL OFF", "You decide again", Bad, 2.5)
         else:
             set Me.Auto = true
+            set Me.AutoHold = 0.0
             SetAutoFace(Me.Plot, sign_kind.AutoOn)
             Line := if (Me.Rebirths >= 1) then "Pulls, buys, opens and parks for you" else "Pulls and buys. You open the garages"
             Me.Hud.Toast("AUTO PULL ON", Line, Good, 3.0)
@@ -1320,6 +1354,8 @@ car_manager := class(creative_device):
                 set Me.Driving = map{}
                 ShowBaySign(Me, Index)
                 Changed(Me)
+        if (Now < Me.AutoHold):
+            return
         if (Offer := Me.Offer?, Price := OfferPrice[Offer], Best := BestValue[Offer]):
             Useful := if (Best > Me.LowestValue or Me.Rebirths >= MergeRebirth) then true else false
             if (not Useful? or Price > Max(5000.0, Me.Income * 120.0)):
