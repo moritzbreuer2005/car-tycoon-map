@@ -1,6 +1,6 @@
 # AKTUELL 30.12.2026, 19:11: Stand aus dem Projekt uebernommen (nach Sync des Besitzers), im Projekt gebaut (SUCCESS)
 - Neu aus dem Projekt: car_boards.verse (Bildtafeln als eigene Modelle SM_Look_*, statt SetMaterial), Boost-Zeilen, neue Autokarten, Parkhuellen (ParkHulls), Zurueck-Taste im Handy, Blatt fuer den letzten Wagen. Vorheriger Stand: sicherung_verse/vor_sync_1911.
-- gen_tables.py/car_data.json: OfflineMinutes = 10.0 statt OfflineHours, GarageRebirths {0,0,0,0,3,4} (Ansage des Besitzers). OFFEN: im Projekt steht {0,0,0,3,4,5}. verse/car_tables.verse erst nach Content kopieren, wenn geklaert ist, welche Zahlen gelten. Sonst ist die erzeugte Datei gleich der im Projekt.
+- gen_tables.py/car_data.json: OfflineMinutes = 10.0 statt OfflineHours, GarageRebirths {0,0,0,0,3,4} (Ansage des Besitzers). Vom Besitzer bestaetigt und im Projekt eingetragen: Garage 5 ab Rebirth 3, Garage 6 ab Rebirth 4.
 - check.py meldet jetzt 433 (213 MI_look, 220 aus car_boards), alles nur fehlende Platzhalter.
 
 # Vorher 30.12.2026, abends: neue Designs und drehende Reifen in UEFN gebaut (SUCCESS) und gespeichert, IM SPIEL NICHT GETESTET
