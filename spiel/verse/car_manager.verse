@@ -1,11 +1,15 @@
 using { /Fortnite.com/Characters }
 using { /Fortnite.com/Devices }
 using { /Fortnite.com/Devices/CreativeAnimation }
+using { /Fortnite.com/Itemization }
 using { /Fortnite.com/Playspaces }
+using { /Fortnite.com/UI }
+using { /UnrealEngine.com/Itemization }
 using { /UnrealEngine.com/Temporary/Diagnostics }
 using { /UnrealEngine.com/Temporary/SpatialMath }
 using { /Verse.org/Colors }
 using { /Verse.org/Random }
+using { /Verse.org/SceneGraph }
 using { /Verse.org/Simulation }
 using { /Verse.org/Verse }
 
@@ -252,7 +256,7 @@ car_manager := class(creative_device):
             Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + Plot.AdCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace})
         Protect(ConvoyProps + RaceCars)
         ConvoyButton.InteractedWithEvent.Subscribe(OnConvoyPressed)
-        PhoneKey.PressedEvent.Subscribe(OnPhoneKey)
+        PhoneKey.PressedEvent.Subscribe(OnHandKey)
         PhoneRemote.PrimarySignalEvent.Subscribe(OnPhoneKey)
         PhoneRemote.SecondarySignalEvent.Subscribe(OnPhoneKey)
         ShowConvoy(false)
@@ -328,6 +332,7 @@ car_manager := class(creative_device):
         set Plot.Owner = option{Me}
         if (set People[Player] = Me) {}
         AwaitCharacter(Player)
+        CleanHud(Player)
         Plot.Skin.Enable()
         Plot.Skin.Register(Me.Player)
         Me.Hud.Build()
@@ -347,10 +352,40 @@ car_manager := class(creative_device):
             CarryLoop(Me)
             HoldPhone(Me)
 
+    # Keine Lebensanzeige (niemand kann Schaden nehmen) und nur ein Slot: der fuer das Handy
+    CleanHud(Player:player):void =
+        Hidden:[]hud_element_identifier = array{creative_hud_identifier_health{}, creative_hud_identifier_health_numbers{}, creative_hud_identifier_shields{}, creative_hud_identifier_shield_numbers{}}
+        GetPlayspace().GetHUDController().HideElementsForPlayer(Player, Hidden)
+        OneSlot(Player)
+
+    OneSlot(Player:player):void =
+        for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
+            if (not Bar.GetMaxSlots[] = 1):
+                Bar.SetMaxSlots(1)
+
+    # Das Handy im Slot. Etwas anderes kann dort nicht liegen.
+    FindPhone(Player:player)<transacts><decides>:item_component =
+        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), Item := Thing.GetComponent[item_component]):
+            Item
+        Found[0]
+
+    # Spitzhacken-Taste: Handy wegstecken (blosse Haende) oder wieder herausholen. Ohne Handy im Slot oeffnet sie das Menue direkt.
+    OnHandKey(Agent:agent):void =
+        if (Player := player[Agent], Item := FindPhone[Player]):
+            if (Item.IsEquipped[]):
+                Item.Unequip()
+                if (Me := People[Player], Me.Phone.IsOpen()?):
+                    Me.Phone.Close()
+            else:
+                Item.Equip()
+        else:
+            OnPhoneKey(Agent)
+
     # Gibt das Handy, sobald es fehlt. Der Verteiler steht auf "nur wenn nicht vorhanden".
     HoldPhone(Me:car_player)<suspends>:void =
         loop:
             if (not Me.Carry?, not Me.Racing?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
+                OneSlot(Me.Player)
                 PhoneGranter.GrantItem(Me.Player)
             Sleep(2.0)
 

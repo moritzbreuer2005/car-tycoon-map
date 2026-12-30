@@ -15,12 +15,13 @@ H. Unsichtbare Wände: Kommst du irgendwo hinter die Plätze?
 I. Handy: Geht es jedes Mal zu, auch mit Klick daneben? Sind die grauen Teile weg?
 
 J. Handy in der Hand: Hältst du das orange Funkgerät? Öffnet ein Klick damit das Menü? Kommt es nach dem Tragen und nach einem Rennen wieder?
+M. Lebensanzeige weg? Nur noch ein Slot zu sehen? Spitzhacken-Taste: Handy weg (bloße Hände) und wieder da? Danach auch nach einem Respawn prüfen.
 K. Trailer (zu zweit): Einer geht raus und kommt wieder rein, während der andere spielt. Läuft der Trailer von vorne?
 L. Zweizeilige Schilder (PULL THE LEVER, Name am Eingang, Rennen): Sitzt die Schrift mittig im Feld?
 
 ## Neu seit dem ersten Test
 1. Trailer: Läuft er beim Start, versteht man danach, was man tun muss, geht SKIP?
-2. Oranges Handy: Geht es mit der Taste auf und zu? Durch alle Seiten blättern: alles lesbar, jeder Knopf reagiert?
+2. Oranges Handy: Geht es mit einem Klick auf und zu? Durch alle Seiten blättern: alles lesbar, jeder Knopf reagiert?
 3. Handy: Collection, My Cars, Upgrades und Settings anklicken. Stimmen die Zahlen mit den Schildern überein?
 4. Mythic/Legendary: 10-mal ziehen. Geht jede Zahl bei jedem Zug genau um 1 runter?
 5. Parkplatz: Kannst du reinlaufen? Stehen dort die Autos, die nicht fahren? Kommt beim Rangehen Name und Verdienst? Zeigt NEXT CARS die übrigen Autos?

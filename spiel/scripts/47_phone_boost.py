@@ -1,4 +1,4 @@
-KEYOPT={"Input Type":"Creative Input Action","CreativeInput":"Custom 12 (Harvesting Tool)","Consume Input":"True","Show On HUD":"True","HUD Description":"{input} PHONE","Enabled at Game Start":"True","Mobile Has Text":"True","Mobile Color":"(R=1.000000,G=0.300000,B=0.000000,A=1.000000)","Mobile Scale":1.3}
+KEYOPT={"Input Type":"Creative Input Action","CreativeInput":"Custom 12 (Harvesting Tool)","Consume Input":"True","Show On HUD":"True","HUD Description":"{input} HANDS / PHONE","Enabled at Game Start":"True","Mobile Has Text":"True","Mobile Color":"(R=1.000000,G=0.300000,B=0.000000,A=1.000000)","Mobile Scale":1.3}
 MODOPT={"Speed":1.5,"InfiniteDuration":"True","ResetDelay":0.0,"VisibleDuringGame":"No","Pad has Collision":"False","Show Movement Effects on Players":"False"}
 ISLAND={"SprintingEnergyCostPerSecond":"0.0","NameplateDisplayMode":"Always","NameplateLineOfSight":"AlwaysShow","bLimitNamePlateMaxDistance":"False"}
 # Handytaste, Tempo ausserhalb des Platzes, Namen und Sprint. SHOW=True zeigt nur, welche Werte es gibt. Wiederholbar.
