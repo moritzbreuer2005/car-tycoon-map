@@ -1,3 +1,13 @@
+# AKTUELL 30.12.2026, 02:10: bereit fuer den zweiten Test
+IN UEFN fertig, verbunden (50_wire "all fine", zweimal), gebaut (SUCCESS), gespeichert: runde Modelle, neue Zonen, begehbarer Parkplatz (12 Buchten), BEST CARS, NEXT CARS, oranges Handy, Trailer (6 Kameras je Platz angesehen), Kartenrand, unsichtbare Waende (25_walls.py), Speedboost, Namen, Sprint.
+IM SPIEL NOCH NICHTS DAVON GETESTET. Pruefen: TESTLISTE.md.
+IntroAlways=True nur zum Testen (VALUES in 50_wire_map.py), VOR DEM VEROEFFENTLICHEN AUF False.
+Reihenfolge nach neuen Modellen: 10a, 10b, 10c, 10d, 15, 18 (bis "offen: 0"), 20, 16, 24, 30, 40 (PS=[0]..[5], ["M"]), 50, speichern.
+GitHub: main = gemeinsamer Stand, claude/spiel = Claude, freund/<thema> = Freund. push_stand.sh kopiert den Arbeitsordner nach design_repo/spiel, danach committen und pushen.
+Name laut Design-Branch: Garage to Glory (nicht auf Marken geprueft). Antigravity schlaegt Uncle Gus's Race Yard vor. Besitzer muss bestaetigen.
+Antigravity-Bilder: Idee 1 und 2 zeigen Autos, die echten Vorbildern sehr aehneln; Idee 3 am neutralsten.
+
+# Aeltere Eintraege
 ## Fortschritt 30.12., 01:46
 IN UEFN: Verse mit Handy/Trailer/Parkplatz/Tempo gebaut (SUCCESS), 65 Handybilder, 36 Vorspann-Kameras, PhoneKey (Harvesting Tool, "{input} PHONE"), Boost (x1.5, unbegrenzt), Namen immer, Sprint kostet 0 (LocomotionPreset Custom), alle alten Modelle mit 3 vollen Stufen ohne Nanite (18_lods.py, NACH JEDEM Import!).
 Testvideo-Befund: Performance-Modus zeigte Stufe 2 mit 25 % der Punkte -> Schilder von Balken verdeckt, Sockel Pyramiden, Zonen Zacken. Getragenes Auto verdeckte den Bildschirm -> 0.5 gross, 175 hoch.

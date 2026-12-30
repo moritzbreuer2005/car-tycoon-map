@@ -30,6 +30,7 @@ FACE={"Truck":("truck_luck",478,-1800,270,90,240,UP("Truck","1")),"Rebirth":("re
 LAY=json.load(open("D:/Users/mbreu/Documents/UEFN_Arbeitsdateien/CarRoll/models/out/layout.json")); PARKF=globals().get("PARKF",(850,530,880,270))
 if "BestButton" in LAY:
     BTN["Best"]=(*LAY["BestButton"][:2],"Best cars drive"); BTN["Park"]=(*LAY["ParkButton"][:2],"Next cars")
+    if "ParkingSign" in LAY: FACE["ParkGate"]=("parking",*LAY["ParkingSign"],{})
     FACE["Best"]=("best_cars",*LAY["BestSign"],{}); FACE["ParkInfo"]=("next_cars",*LAY["ParkSign"],{"Park":(*PARKF,YEL,"10/10")})
 hexc=lambda h:"(R=%.6f,G=%.6f,B=%.6f,A=1.000000)"%tuple((c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4) for c in(int(h[i:i+2],16)/255 for i in(0,2,4)))
 # TS = Textgroesse, LH und CW = Hoehe und Breite eines Zeichens in cm bei Geraetegroesse 1 (aus 41_measure.py und einem Bild)

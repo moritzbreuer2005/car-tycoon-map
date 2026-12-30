@@ -24,3 +24,5 @@ Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 16. Auto Pull an und aus, Free Gift, Sounds: ok?
 17. Zu zweit: Jeder hat einen eigenen Platz und kann die Knöpfe des anderen nicht benutzen?
 18. Speichern (mit Privat- oder Playtest-Code): Rausgehen, 5 min warten, wieder rein. Alles noch da?
+19. Kartenrand: Versuch, aus der Map zu laufen. Hält dich die unsichtbare Wand überall auf?
+20. Performance-Modus: Läuft es flüssig, auch mit Blick auf die Stadt und den Hafen? Flimmert etwas?

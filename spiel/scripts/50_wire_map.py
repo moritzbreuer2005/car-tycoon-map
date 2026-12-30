@@ -12,4 +12,4 @@ for p in range(1,7):
      **{k+"Sign":("board",n+"Sign_"+k) for k in "Owner Container Pity Pad Slot Truck Track Seats Rebirth Park".split()},"CashPad":("prop",n+"Mark_Cash"),"DropZone":("prop",n+"Mark_Drop"),"TrackAnchor":("prop",n+"Mark_Track"),
      **{k:("board",n+"Sign_"+k[:-4]) for k in("MythicSign","LuckSign","GiftSign")},**{k:("board",n+"Sign_"+k) for k in "TruckLevel TrackLevel SeatsLevel RebirthLevel".split()},"GarageFaces":("prop",seq(n+"Face_Garage_{}",6)),"AutoFace":("prop",n+"Face_Auto"),"IntroCams":("cam",seq(n+"Intro_{}",6)),
      "Container":("prop",n+"Offer"),"CarryCar":("prop",n+"Carry"),"GarageBoxes":("prop",seq(n+"Box_{}",6)),"GarageLocks":("prop",seq(n+"Lock_{}",6)),"SeatProps":("prop",seq(n+"Stand_{}",8)),"Cars":("prop",[f"{n}Car_{i:02d}" for i in range(1,13)])}
-VALUES={}
+VALUES={"Manager":{"IntroAlways":True}}  # nur zum Testen, vor dem Veroeffentlichen False
