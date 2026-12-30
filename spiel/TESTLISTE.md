@@ -5,6 +5,7 @@ Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 
 ## Neu am 30.12. abends: neue Designs und drehende Reifen (zuerst testen, einmal im Performance-Modus)
 B1. Drehen sich die Reifen der Autos auf der Strecke und im Rennen, auch im Performance-Modus? Stehen sie bei geparkten und ausgestellten Autos still?
+B1b. Sitzen Leuchtring und Leuchtstreifen fest am Reifen und am Auto?
 B2. Läuft das Spiel im Performance-Modus noch flüssig, wenn viele Autos fahren?
 B3. Sehen Autos, Container, Läden und Plätze auch im Performance-Modus gut aus, ohne graue oder flackernde Stellen?
 B4. Sind alle Schilder lesbar, vor allem VS PLAYER / VS BOT und PARKING?

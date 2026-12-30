@@ -175,7 +175,7 @@ wheel_kind := enum{Still, Rolling, Racing}
 
 WheelPaint(Kind:wheel_kind):material =
     case (Kind):
-        wheel_kind.Still => CarArt.Materials.M_Pal{}
+        wheel_kind.Still => CarArt.Materials.MI_WheelStill{}
         wheel_kind.Rolling => CarArt.Materials.MI_WheelRoll{}
         wheel_kind.Racing => CarArt.Materials.MI_WheelRace{}
 

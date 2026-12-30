@@ -28,7 +28,7 @@ class F(M):
             G.append("usemtl "+g)
             for t,(na,nb,nc) in zip(s.t,N_):
                 if t[5]!=g: continue
-                if g=="Wheel": i=IDX[t[4]]; uv=[((i%8+.5+.44*x/46)/8,1-(i//8+.5+.44*z/46)/8) for x,z in t[6]]
+                if g=="Wheel": i=IDX[t[4]]; uv=[((i%8+.5+.44*x/46)/8+(f[0] if f else 0),1-(i//8+.5+.44*z/46)/8) for x,z,*f in t[6]]
                 elif len(t)>6: i=FIX.index(t[4]); uv=[((i%8+.06+.88*a)/8,1-(i//8+b)/8) for a,b in t[6]]
                 else: i=IDX[t[4]]; uv=[((i%8+.5)/8,1-(i//8+.5)/8)]*3
                 a,b,c=t[:3]
@@ -81,6 +81,16 @@ def helix(m,D,c,ph,turns=1.35,r=3.4,rise=.95,a0=0,n=34):
     # Energieband, das sich ums Auto windet
     rx=(D["front"]-D["back"])/2+38; ry=rx*.86; P=[(rx*math.cos(a0+turns*2*math.pi*i/n),ry*math.sin(a0+turns*2*math.pi*i/n),12+rise*150*i/n) for i in range(n+1)]
     m.tube(P,[r*math.sin(math.pi*min(1,max(.03,i/n)))+.3 for i in range(n+1)],c,[ph]*(n+1),ORBIT,4)
+def reach(T,x,s,z):
+    # wie weit die Karosserie an der Stelle x, z zur Seite s reicht (Strahl quer durch alle Dreiecke)
+    best=0
+    for a,b,c in(t[:3] for t in T):
+        if min(a[0],b[0],c[0])>x or max(a[0],b[0],c[0])<x or min(a[2],b[2],c[2])>z or max(a[2],b[2],c[2])<z: continue
+        d=(b[0]-a[0])*(c[2]-a[2])-(c[0]-a[0])*(b[2]-a[2])
+        if abs(d)<1e-6: continue
+        u=((x-a[0])*(c[2]-a[2])-(c[0]-a[0])*(z-a[2]))/d; v=((b[0]-a[0])*(z-a[2])-(x-a[0])*(b[2]-a[2]))/d
+        if u>=-.001 and v>=-.001 and u+v<=1.001: best=max(best,s*(a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v))
+    return best
 def fin(m,D,h=26,c="dark",glow=None):
     # Heckfinne und Diffusor
     b=D["back"]
@@ -95,8 +105,17 @@ def spikes(m,D,c1,c2,k=1,n=5):
             for a,b in zip(Q,Q[1:]+Q[:1]): m.fx([a,b,T],c1 if i%2 else c2,[.2,.2,.9],STEADY,out=((a[0]+b[0])/2-x,(a[1]+b[1])/2-y,.2))
 def build(i,st,base=None,theme=None):
     A,B_,C=theme or THEME[i]; g=base or cars.CARS[i]; m=F(); m.t=list(g.t); D=dims(m); c,r=WB[i]; w=D["w"]; b=D["back"]; boss=i==10; rnd=random.Random(i*10+st)
-    side=lambda col,h=4,o=2:[bar(m,0,s*(w+o),19,c*1.05,3,h,col,.3) for s in(-1,1)]
-    wheels=lambda col,q=0:[hoop(m,x,s*(w+4+q),r,r*.98,r*.17,col,s) for x in(-c,c) for s in(-1,1)]
+    wy=[max(abs(p[1]) for t in g.t if t[5]=="Wheel" and len(t[6][0])>2 for p in t[:3] if (p[0]>0)==v)-1.7 for v in(0,1)]   # Reifenflanke hinten, vorn
+    hull=[t for t in g.t if t[5]!="Wheel"]
+    def side(col,h=4,z=19,x0=-c*.52,x1=c*.52,n=8,d=2.2):
+        # Leuchtstreifen, der genau auf der Karosserie liegt
+        for s in(-1,1):
+            P=[]
+            for i in range(n+1): x=x0+(x1-x0)*i/n; P.append([(x,s*(reach(hull,x,s,q)+d),q) for q in(z,z+h)])
+            for a,b in zip(P,P[1:]):
+                m.fx([a[0],b[0],b[1],a[1]],col,.3,out=(0,s,0))
+                for k,o in((0,-1),(1,1)): m.fx([a[k],b[k],(b[k][0],b[k][1]-s*(d+1),b[k][2]),(a[k][0],a[k][1]-s*(d+1),a[k][2])],col,.3,out=(0,0,o))
+    wheels=lambda col,q=0:[hoop(m,x,s*(wy[x>0]+1+q),r,r*.95,r*.15,col,s,n=24) for x in(-c,c) for s in(-1,1)]
     ex=[(b+6,s*w*.45,22) for s in(-1,1)]
     if st==3:
         # leichte Fassung: Episch bis Mythisch ueberall, die Sonderfarben auf Strecke und Parkplatz. Das Material blendet Blitze und Sterne aus
@@ -112,14 +131,14 @@ def build(i,st,base=None,theme=None):
         for p in ex: flame(m,*p,66,11,B_,A,"white")
         helix(m,D,A,.2,1.1); helix(m,D,B_,.7,1.1,a0=math.pi)
         # Leitlinien ueber Haube und Dach, Funken hinter den Raedern
-        for s in(-1,1): bar(m,-.1*c,s*(w+3),52,c*1.5,2.4,2.4,B_)
+        side(B_,2.4,52,-c*.85,c*.65,12)
         for k in range(12): gem(m,b-20-rnd.uniform(0,90),rnd.uniform(-1,1)*w,rnd.uniform(14,62),rnd.uniform(2,3.6),rnd.uniform(4,7),C,rnd.random(),FLAME)
         bolt(m,[(c,w+6,70),(0,w+16,96),(-c,w+6,74)],A,.2); bolt(m,[(c,-w-6,74),(10,-w-16,60),(-c,-w-6,80)],A,.6)
     if st==7:
         aura(m,D,B_,84,A); side(B_,6); wheels(C); fin(m,D,glow=C); spikes(m,D,A,B_)
         for p in ex: flame(m,*p,120,16,A,B_,C)
         for x in(-c,c):
-            for s in(-1,1): flame(m,x-r*.5,s*(w+5),r*1.15,58,9,A,B_,C,up=.42,n=5)
+            for s in(-1,1): flame(m,x-r*.5,s*(wy[x>0]+4),r*1.15,58,9,A,B_,C,up=.42,n=5)
         for s in(-1,1): flame(m,c*.45,s*w*.4,74,52,8,A,B_,C,up=.7,n=5)
         for k in range(16): t=rnd.uniform(0,6.28); q=rnd.uniform(1.05,1.35); gem(m,q*D["front"]*math.cos(t),q*D["front"]*.85*math.sin(t),rnd.uniform(15,165),rnd.uniform(2.4,5),rnd.uniform(4,9),rnd.choice((A,B_,C)),rnd.random(),SLOW)
     if st==8:
@@ -127,7 +146,7 @@ def build(i,st,base=None,theme=None):
         for p in ex: flame(m,*p,L,21,A,B_,"white",n=7)
         if boss: flame(m,b+8,0,40,L*1.15,17,"violet","cyan","white",n=7)
         for x in(-c,c):
-            for s in(-1,1): flame(m,x-r*.5,s*(w+5),r*1.1,64,10,B_,A,"white",up=.38,n=5)
+            for s in(-1,1): flame(m,x-r*.5,s*(wy[x>0]+4),r*1.1,64,10,B_,A,"white",up=.38,n=5)
         helix(m,D,A,.2); helix(m,D,C,.7,a0=math.pi)
         if boss: helix(m,D,"gold",.45,a0=math.pi/2,rise=1.25,r=4.5); spikes(m,D,"gold","white",1.15); n=14
         else: n=9
@@ -160,5 +179,5 @@ if __name__=="__main__":
     for i,st,m in ALL():
         n=f"Fx{i}_{st}"; s,k=m.write2(f"out_fx/SM_{n}.obj","SM_"+n); mx=max(mx,k)
     import world; print("Plaza",world.plaza().write("out_fx/SM_Plaza.obj","SM_Plaza"))
-    k=boss(); mini=M(); mini.t=[(*[tuple(v*.15 for v in p) for p in t[:3]],*t[3:5],"Pal" if t[5]=="Wheel" else t[5]) for t in k.t]; mini.write("out_fx/SM_Mini10.obj","SM_Mini10")
+    k=boss(); mini=M(); mini.t=[(*[tuple(v*.15 for v in p) for p in t[:3]],*t[3:5],"Pal" if t[5]=="Wheel" else t[5]) for t in k.t if not(t[5]=="Wheel" and len(t[6][0])>2)]; mini.write("out_fx/SM_Mini10.obj","SM_Mini10")
     print("51 Modelle, hoechstens",mx,"Dreiecke",len(k.t))

@@ -80,6 +80,8 @@ def wheel(m,x,s,y,r,rim,n,kind="i",N=20):
         for v0,v1 in(((0,0),) if kind=="i" else ((-.6,-2.1),(.6,2.1))):
             c0,c1=v0*wi,v1*wo; T=[(r*.1,c0-wi),(r*.1,c0+wi),(q0-1.5,c1+wo),(q0-1.5,c1-wo)]; P_=[g(u,v,(1.6,1.6,-.4,-.4)[q]) for q,(u,v) in enumerate(T)]; K=[g(u,v,-6) for u,v in T]; m.quad(*P_,rim,(0,s,0))
             for p,q,sg in((0,3,-1),(1,2,1)): m.quad(P_[p],P_[q],K[q],K[p],"steel" if rim=="white" else "dark",(V[0]*sg,0,V[1]*sg))
+    # Scheibe vor den Speichen: nur beim Fahren sichtbar, das Material malt darauf die drehenden Speichen (geht auch im Performance-Modus)
+    i0=len(m.t); m.face([pt(a,q0+.3,2.2) for a in A],rim,(0,s,0)); m.t[i0:]=[t[:5]+("Disc",(q0+.3,1 if n==5 else 2 if n<8 else 3)) for t in m.t[i0:]]
     for i in range(6): a,b=2*math.pi*i/6,2*math.pi*(i+1)/6; m.quad(pt(a,r*.21,1.8),pt(b,r*.21,1.8),pt(b,r*.1,4),pt(a,r*.1,4),"dark",(0,s,0))
     m.face([pt(2*math.pi*i/6,r*.1,4) for i in range(6)],rim,(0,s,0))
 KY,KZ,Z0=1.07,.91,1.9  # Haltung: breiter und flacher, die Raeder bleiben rund
@@ -173,10 +175,11 @@ def car(L,W,st,cab,wb,r=35,rim="steel",spokes=5,flare=None,skirt="dark",extra=()
             m.text(str(no),(xn,s*(yn+1.6),50),(s,0,0),(0,0,1),15,"ink",3.4,(0,s,0))
     # Haltung: Karosserie breiter und flacher, Raeder nur nach aussen schieben
     o=[]
-    for i,(a,b,c_,n,cc,sl,*_) in enumerate(m.t):
+    for i,(a,b,c_,n,cc,sl,*ex_) in enumerate(m.t):
         w=next((d for i0,i1,d in WH if i0<=i<i1),None)
         if w is not None:
             k=lambda p:(p[0],p[1]+w,p[2])
+            if sl=="Disc": x_=min((-c,c),key=lambda v:abs(sum(p[0] for p in(a,b,c_))/3-v)); q_,f_=ex_[0]; o.append((k(a),k(b),k(c_),n,cc,"Wheel",tuple(((p[0]-x_)*46/q_,(p[2]-r)*46/q_,f_) for p in(a,b,c_)))); continue
             if sl=="Pal" and not(cc in("concrete","red") or (cc=="black" and abs(n[1])>.99)): x_=min((-c,c),key=lambda v:abs(a[0]-v)); o.append((k(a),k(b),k(c_),n,cc,"Wheel",tuple((p[0]-x_,p[2]-r) for p in(a,b,c_)))); continue
         else: k=lambda p:(p[0],p[1]*KY,p[2]*KZ+Z0); n=unit((n[0],n[1]/KY,n[2]/KZ))
         o.append((k(a),k(b),k(c_),n,cc,sl))
@@ -232,7 +235,7 @@ def shape(kind,y,z,a,b,s):
 def skin(X,x,y):
     # Hoehe der fertigen Karosserie an der Stelle x,y (senkrecht von oben)
     z=0
-    for a,b,c,n,_,sl in X["m"].t:
+    for a,b,c,n,_,sl,*e_ in X["m"].t:
         if sl!=P or n[2]<.05 or not(min(a[0],b[0],c[0])<=x<=max(a[0],b[0],c[0])) or not(min(a[1],b[1],c[1])<=y<=max(a[1],b[1],c[1])): continue
         d=[(q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0]) for p,q in((a,b),(b,c),(c,a))]
         if min(d)>=-1e-6 or max(d)<=1e-6: z=max(z,a[2]-(n[0]*(x-a[0])+n[1]*(y-a[1]))/n[2])

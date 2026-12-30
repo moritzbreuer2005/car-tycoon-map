@@ -230,7 +230,7 @@ class M:
             F.append("usemtl "+g)
             for (a,b,c,_,col,q,*e),(na,nb,nc) in zip(s.t,SN):
                 if q!=g: continue
-                i=IDX[col]; u=[((i%8+.5+.44*x/46)/8,1-(i//8+.5+.44*z/46)/8) for x,z in(e[0] if q=="Wheel" else ((0,0),)*3)]
+                i=IDX[col]; u=[((i%8+.5+.44*x/46)/8+(f[0] if f else 0),1-(i//8+.5+.44*z/46)/8) for x,z,*f in(e[0] if q=="Wheel" else ((0,0),)*3)]
                 F.append("f "+" ".join(f"{ix(V,(round(p[0],2),round(-p[1],2),round(p[2],2)))}/{ix(U,w)}/{ix(N,(round(n[0],3),round(-n[1],3),round(n[2],3)))}" for p,n,w in ((a,na,u[0]),(c,nc,u[2]),(b,nb,u[1]))))  # UEFN spiegelt Y beim Import
         o+=["v %g %g %g"%v for v in V]+["vt %.6f %.6f"%u for u in U]+["vn %g %g %g"%n for n in N]+F
         open(path,"w").write("\n".join(o)+"\n"); return sl,len(s.t)

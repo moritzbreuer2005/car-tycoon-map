@@ -16,7 +16,7 @@ for n in NAMES:
     OLD[n]=({str(x.material_slot_name):x.material_interface for x in s.static_materials},s.get_editor_property("body_setup").get_editor_property("collision_trace_flag"),SMS.get_simple_collision_count(s),s.get_num_triangles(0))
 at.import_asset_tasks([task(n) for n in NAMES])
 for n in NAMES:
-    s=unreal.load_asset(f"{R}/Meshes/SM_{n}"); M_,flag,boxes,tri=OLD[n]; s.modify(); sl=[str(x.material_slot_name) for x in s.static_materials]; M_.setdefault("Wheel",M_["Pal"]); assert set(sl)<=set(M_) and set(M_)-{"Wheel"}<=set(sl),(n,sl,list(M_)); assert "Wheel" not in sl or sl.index("Wheel")==len(sl)-1,(n,sl)
+    s=unreal.load_asset(f"{R}/Meshes/SM_{n}"); M_,flag,boxes,tri=OLD[n]; s.modify(); sl=[str(x.material_slot_name) for x in s.static_materials]; WS=unreal.load_asset(R+"/Materials/MI_WheelStill"); M_["Wheel"]=WS if "Wheel" in sl else M_["Pal"]; assert set(sl)<=set(M_) and set(M_)-{"Wheel"}<=set(sl),(n,sl,list(M_)); assert "Wheel" not in sl or sl.index("Wheel")==len(sl)-1,(n,sl)
     for i,x in enumerate(sl): s.set_material(i,M_[x])
     SMS.remove_collisions(s)
     if boxes: SMS.add_simple_collisions(s,unreal.ScriptCollisionShapeType.BOX)
