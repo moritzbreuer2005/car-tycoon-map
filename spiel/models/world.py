@@ -430,7 +430,7 @@ def container():
     m=M(); P="Paint"; T="Trim"; m.frus(0,0,8,424,212,424,212,214,"white",slot=P)
     for s in(-1,1):
         wave(m,0,s*106,22,396,190,s,"white",0,11,8,P); W=Wa(m,0,s*106,0,90*s)
-        W.b(-154,78,154,150,"ink",11.5); W.b(-148,84,148,144,"white",14,slot=T); W.text("UNCLE GUS",0,114,34,"white",16,.26)
+        W.b(-154,78,154,150,"ink",11.5); W.b(-148,84,148,144,"white",14,slot=T); W.text("UNCLE GUS",0,114,38,"white",16,.24,270)
         W.b(96,172,184,198,"white",11); W.text("GUS 13",140,185,15,"ink",13,.22); W.b(-184,168,-140,200,"yellow",11); m.face([W.p(a,z,12.5) for a,z in((-178,172),(-146,172),(-162,196))],"ink",W.n)
         for k in range(12): a=-192+k*32; W.q(a+3,24,a+17,40,"ink" if k%2 else "yellow",10.5,14)
         for e in(-1,1): m.box(e*209,s*104,22,22,22,186,"ink",bottom=False)
@@ -610,6 +610,8 @@ def lobby():
     for s in(-1,1):
         pylon(m,s*700,262,640,36,5,q=10); feather(m,s*700,262,0 if s>0 else 180,"yellow",330,676,100)
         tyres(m,s*640,-20,2)
+    for x,c in((-300,"green"),(300,"orange")): # Tafeln hinter VS BOT und VS PLAYER
+        W=Wa(m,x,-46,0,-90); m.box(x,-44,86,262,8,80,c); W.b(-122,92,122,160,"navy",3); [m.box(x+q*100,-44,0,10,8,88,c) for q in(-1,1)]
     m.box(0,284,575,620,50,96,"ink")
     for k in range(5): m.cyl(-240+k*120,254,623,38,6,"Lred","y",12)
     return m
@@ -628,7 +630,9 @@ class Wa:
         else:
             Q=[(a+(x-a)*r0/r,z+(y-z)*r0/r) for x,y in P]
             for i in range(n): j=(i+1)%n; s.m.quad(s.p(*P[i],d),s.p(*P[j],d),s.p(*Q[j],d),s.p(*Q[i],d),c,s.n)
-    def text(s,t,a,z,h,c,d=2,w=.24): 
+    def text(s,t,a,z,h,c,d=2,w=.24,mw=None):
+        # mw = hoechste Breite: zu lange Woerter werden kleiner statt ueber die Tafel zu laufen
+        if mw: h=min(h,mw*1.6/(sum(.55 if q in"I " else 1 for q in t)+max(.42,w*1.28+.2)*(len(t)-1)+w*1.28))
         word(s.m,t,s.p(a,z,d),s.u,(0,0,1),h,c,s.n,w)
     def win(s,a,z,w,h,fr="white",lit=False,cols=2,rows=1,sill=True,awn=None):
         # Fenster mit Rahmen, Sprossen, Spiegelung und Fensterbank
@@ -695,7 +699,7 @@ def win(m,x,z,w,h,y=0,frame="white"): m.box(x,y-3,z-8,w+18,10,h+16,frame); m.box
 def base(m,w,d=900,c="concrete"): m.box(0,(d-28)/2,-60,w+40,d+68,64,c)
 def sign(F,t,a,z,w,h,bg="navy",fg="white",rim="gold",d=26):
     # Leuchtschild mit Rahmen und Gluehbirnen
-    F.b(a-w/2-10,z-10,a+w/2+10,z+h+10,rim,d); F.q(a-w/2,z,a+w/2,z+h,bg,d+2); F.text(t,a,z+h/2,h*.6,fg,d+5,.29)
+    F.b(a-w/2-10,z-10,a+w/2+10,z+h+10,rim,d); F.q(a-w/2,z,a+w/2,z+h,bg,d+2); F.text(t,a,z+h/2,h*.6,fg,d+5,.27,w-36)
     n=max(4,int(w/70)); [F.q(a-w/2+w*(k+.5)/n-6,z+e,a-w/2+w*(k+.5)/n+6,z+e+5,"Lyellow",d+3.4) for k in range(n) for e in(5,h-10)]
 def shop(i):
     m=M(150); F=Wa(m,0,0,0,-90)
@@ -809,7 +813,7 @@ def plotdetail():
         W=Wa(m,g-226,2626,0,180); [W.b(-300+k*120-5,498,-300+k*120+5,616,"white",5) for k in range(6)]; W.b(-318,494,318,504,"white",6); W.b(-318,555,318,563,"white",6)
         for s in(-1,1):
             P=Wa(m,g+s*215,2259,0,-90); [m.face([P.p(-17,8+k*20,1.5),P.p(17,20+k*20,1.5),P.p(17,30+k*20,1.5),P.p(-17,18+k*20,1.5)],"yellow",P.n) for k in range(2)]
-            m.beam((g+s*120,2262,508),(g+s*120,2214,530),7,7,"ink"); m.lathe(g+s*120,2210,508,[(24,0),(18,14),(6,24)],"ink",10,top="ink"); m.disc(g+s*120,2210,507,20,"Lyellow",10); m.t[-10:]=[(a,c_,b,(0,0,-1),q,sl) for a,b,c_,n,q,sl in m.t[-10:]]
+            m.beam((g+s*120,2262,552),(g+s*120,2214,574),7,7,"ink"); m.lathe(g+s*120,2210,552,[(24,0),(18,14),(6,24)],"ink",10,top="ink"); m.disc(g+s*120,2210,551,20,"Lyellow",10); m.t[-10:]=[(a,c_,b,(0,0,-1),q,sl) for a,b,c_,n,q,sl in m.t[-10:]]
             S=Wa(m,g+s*202,2620,0,180 if s>0 else 0); S.b(-300,206,300,216,"steel",5); S.b(-300,8,300,30,"dark",4)
             # Werkzeugwand
             S.b(60,226,250,312,"wood",5); [S.b(80+k*30,240,86+k*30,296-(k%3)*12,"steel",8,d0=5) for k in range(6)]; [S.b(75+k*30,288-(k%3)*12,91+k*30,300-(k%3)*12,("red","yellow","steel")[k%3],9,d0=5) for k in range(6)]
@@ -819,7 +823,7 @@ def plotdetail():
     for x,s in((GAR[0]-228,-1),(GAR[-1]+228,1)): W=Wa(m,x,2620,0,0 if s>0 else 180); W.pipe(-290,8,340); W.vent(220,250,100,60)
     # Laster: Schrift, Lampen, Tueren, Tank, Kuehlergrill
     L=Wa(m,1400,-2524,0,90)
-    L.text("UNCLE GUS",-585,268,92,"red",3,.26); L.text("SPEEDY CARS",-585,176,42,"navy",3,.26); L.text("RACE YARD",672,268,70,"red",3,.26); L.text("SINCE 13",672,176,42,"navy",3,.26)
+    for a0,a1 in((-930,-230),(430,930)): L.b(a0,196,a1,206,"navy",3); L.b(a0,214,a1,240,"red",3); L.b(a0,248,a1,258,"navy",3)   # Streifen statt Schrift: die Schilder davor schneiden jede Schrift ab
     for k in range(20): a=-920+k*97; L.b(a-9,362,a+9,374,"Lyellow",14,d0=2) if not -210<a<410 else None
     for x in(610,2300): m.box(x+(-90 if x<1000 else 40),-2536,20,8,60,60,"ink")
     m.lathe(880,-2570,56,[(30,0),(36,4),(36,186),(30,190)],"steel",12,"x",bot=True); [m.lathe(880+q,-2570,56,[(38,0),(38,10)],"ink",12,"x",top=False) for q in(40,140)]; m.box(1880,-2570,28,130,80,56,"dark"); Wa(m,1880,-2530,28,90).b(-24,24,24,32,"steel",4)
@@ -831,19 +835,19 @@ def plotdetail():
     N=("GUS CARGO","FAST STUFF","OOPS INC","BOLTS","SLOW BOAT","WHEELS","NOT CARS")
     for (x,y,z),t in zip(((126,-2720,0),(126,-2720,232),(126,-2240,0),(3060,-2740,0),(3060,-2740,232),(3060,-2740,464),(3305,-2740,0)),N):
         o=M(); conends(o,front=212); corners(o)
-        for s in(-1,1): W=Wa(o,0,s*113,0,90*s); W.b(-150,84,150,152,"white",3); W.text(t,0,118,38,"ink",5.5,.26); W.b(120,174,180,196,"yellow",3); W.text("13",150,185,15,"ink",5.5)
+        for s in(-1,1): W=Wa(o,0,s*113,0,90*s); W.b(-150,84,150,152,"white",3); W.text(t,0,118,42,"ink",5.5,.24,272); W.b(120,174,180,196,"yellow",3); W.text("13",150,185,15,"ink",5.5)
         for k in range(5): o.box(-160+k*80,0,226,14,190,6,"steel",bottom=False)
         m.add(o,x,y,z,90)
     # Kran: Leiter, Seilscheiben, Warnlampen
     for y in(-1760,-2912):
-        for q in(-14,14): m.beam((1866,y+q,60),(1866,y+q,850),4,4,"ink")
-        [m.box(1866,y,80+k*42,5,28,4,"ink") for k in range(18)]
+        for q in(-14,14): m.beam((1863,y+q,60),(1863,y+q,850),4,4,"ink")
+        [m.box(1863,y,80+k*42,5,28,4,"ink") for k in range(18)]
         for x in(1110,1890): m.lathe(x,y,946 if 0 else 930,[(12,0),(12,16),(7,24)],"Lred",8); W=Wa(m,x,y+21,50,90); [W.q(-18+k*0,6+k*22,18,14+k*22,"ink",1.5) for k in range(3)]
     for q in(-1,1):
         W=Wa(m,1500,-1980+115*q,1010,90*q); W.b(-80,14,80,54,"white",3); W.text("13 TONS",0,34,26,"navy",5.5)
         W=Wa(m,1780,-1980+61*q,778,90*q); W.q(-4,0,4,134,"white",2); W.b(-55,40,55,46,"white",3)
     # Rennleitung: Schild, Fenster, Tuer
-    x,y=3350,2620; W=Wa(m,x,y-128,0,-90); sign(W,"RACE CONTROL",0,470,330,62,"navy","Lyellow",d=22); W=Wa(m,x,y-140,0,-90)
+    x,y=3350,2620; W=Wa(m,x,y-128,0,-90); sign(W,"RACE CONTROL",0,462,430,78,"navy","Lyellow",d=22); W=Wa(m,x,y-140,0,-90)
     for z in(250,): [m.add((lambda o:(Wa(o,138,0,0,0).win(0,z,50,80,"white",a%2==0,1,2),o)[1])(M()),x,y,0,a*45+22.5) for a in range(8)]
     D=Wa(m,x-153,y,60,180); D.b(-46,0,46,188,"white",3) if 0 else None; D.q(-32,100,32,164,"glass",1.5); D.b(28,80,36,96,"gold",7); D.lamp(0,206)
     for k in range(20): a=2*math.pi*k/20; m.box(x+240*math.cos(a),y+240*math.sin(a),692,6,6,46,"yellow",bottom=False)

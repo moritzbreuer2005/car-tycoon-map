@@ -74,7 +74,11 @@ def palm(m,x,y,z=0,h=420,k=1,seed=0,n=7):
     for i in range(n):
         a=2*math.pi*i/n+seed; c,s=math.cos(a),math.sin(a); L=(160+30*(i%2))*k; w=34*k; q=lambda d,e,f:(X+c*d-s*e,Y+s*d+c*e,Z+f)
         for g in(-1,1): t="palm2" if g<0 else "palm"; m.two([q(4*k,0,4*k),q(L*.5,g*w,38*k),q(L*.62,0,56*k)],t,"palm"); m.two([q(L*.62,0,56*k),q(L*.5,g*w,38*k),q(L,0,-38*k)],t,"palm")
-def tree(m,x,y,z,h,r,c="palm",t="palm2",n=8): m.lathe(x,y,z,[(r*.16,0),(r*.13,h-r*.5)],"brown",6,cap=False); m.ball(x,y,z+h,r,r*1.05,c,n,4,t)
+def tree(m,x,y,z,h,r,c="palm",t="palm2",n=8,nah=False):
+    if not nah: m.lathe(x,y,z,[(r*.16,0),(r*.13,h-r*.5)],"brown",6,cap=False); m.ball(x,y,z+h,r,r*1.05,c,n,4,t); return
+    # runde Krone aus vier Ballen statt eines eckigen
+    m.lathe(x,y,z,[(r*.22,0),(r*.15,h*.2),(r*.12,h-r*.5)],"brown",9,cap=False); m.ball(x,y,z+h,r*.86,r*.95,c,14,7,t); w=(x*.7+y*1.3)%6.28
+    for i,(q,u) in enumerate(((.56,-.22),(.5,-.05),(.54,-.3))): d=w+i*2.09; m.ball(x+math.cos(d)*r*.62,y+math.sin(d)*r*.62,z+h+u*r,r*q,r*q*.95,c,11,5,t)
 def auto(c):
     m=M(); m.loft([(-212,34,88),(206,34,88),(216,72,85),(112,94,84),(-204,102,84)],c); m.loft([(96,92,76),(28,146,62),(-112,146,62),(-182,99,76)],"glass"); m.box(-42,0,143,132,118,8,c,bottom=False)
     for x in(-128,130): m.cyl(x,-93,34,34,186,"rubber","y",8,cap="steel")
@@ -294,8 +298,8 @@ def stand():
     return m
 # ---------- 8 Werbeturm: drei Seiten, drei erfundene Marken. Seite 0 = +x
 def board():
-    m=M(); w,h,z=1900,950,1050; d=w/2/math.tan(math.radians(60))+40
-    for k in range(3): a=math.radians(60+120*k); m.lathe(500*math.cos(a),500*math.sin(a),G0,[(52,0),(44,600)],"white",8,cap=False)
+    m=M(); w,h,z=1900,950,1300; d=w/2/math.tan(math.radians(60))+40
+    for k in range(3): a=math.radians(60+120*k); m.lathe(500*math.cos(a),500*math.sin(a),G0,[(52,0),(44,850)],"white",8,cap=False)
     m.lathe(0,0,G0,[(760,0),(760,90),(690,90),(610,150),(300,185)],lambda k,i:("concrete" if k<2 else "palm2","Pal"),12)
     A=[(math.cos(math.radians(60+120*k))*1185,math.sin(math.radians(60+120*k))*1185) for k in range(3)]
     for q in(z-h/2-90,z+h/2+50): m.prism(A,q,40,"white"); m.face([(x,y,q) for x,y in A],"ink",(0,0,-1))
@@ -367,8 +371,8 @@ def hill():
 def grove():
     m=M(); m.lathe(0,0,G0,[(980,0),(900,45),(600,70)],"grass2",12)
     for i,(x,y,h,k) in enumerate(((-480,-200,820,1.7),(-120,330,1020,1.9),(330,-330,900,1.75),(560,280,700,1.5))): palm(m,x,y,-5,h,k,i*1.7+1,7)
-    tree(m,60,-60,0,560,270); tree(m,-640,330,-10,420,210,"teal","palm2")
-    for x,y,s,c in((-760,-120,130,"palm"),(-300,-520,160,"palm2"),(700,-80,150,"palm2"),(380,600,140,"palm"),(-330,650,120,"palm2")): m.ball(x,y,-20,s,s*.95,c,7,2,"lime" if c=="palm2" else "palm2",True)
+    tree(m,60,-60,0,560,270,nah=True); tree(m,-640,330,-10,420,210,"teal","palm2",nah=True)
+    for x,y,s,c in((-760,-120,130,"palm"),(-300,-520,160,"palm2"),(700,-80,150,"palm2"),(380,600,140,"palm"),(-330,650,120,"palm2")): m.ball(x,y,-20,s,s*.95,c,14,6,"lime" if c=="palm2" else "palm2",True)
     m.lathe(560,-480,-20,[(130,0),(110,70),(50,110)],"steel",7); return m
 # ---------- 14 Ringstrasse, 3300 lang in x: Hecke, Fahrbahn, Leitplanke, Reifen, Laterne, Fahnen
 VL,VW=3300,1100

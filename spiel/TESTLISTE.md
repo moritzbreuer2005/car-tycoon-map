@@ -3,7 +3,15 @@
 Pro Punkt reicht "geht" oder "geht nicht" + kurz was passiert, am besten mit Clip.
 Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 
-## Neu am 30.12., 06:35 (zuerst testen)
+## Neu am 30.12. abends: neue Designs und drehende Reifen (zuerst testen, einmal im Performance-Modus)
+B1. Drehen sich die Reifen der Autos auf der Strecke und im Rennen, auch im Performance-Modus? Stehen sie bei geparkten und ausgestellten Autos still?
+B2. Läuft das Spiel im Performance-Modus noch flüssig, wenn viele Autos fahren?
+B3. Sehen Autos, Container, Läden und Plätze auch im Performance-Modus gut aus, ohne graue oder flackernde Stellen?
+B4. Sind alle Schilder lesbar, vor allem VS PLAYER / VS BOT und PARKING?
+B5. Zeigt My Cars die neuen Autobilder?
+B6. Nach dem Update: Rebirth, Geld und Autos noch da?
+
+## Neu am 30.12., 06:35
 A1. Auto Pull ganz am Anfang mit wenig Geld anmachen: wartet es, bis Geld und Garage da sind, und kann man weiter alles drücken?
 A2. Leiste: nur Fäuste und Handy, keine Spitzhacke? Handy nach Trailer, Rennen und Tragen von selbst in der Hand? F wechselt, Klick öffnet das Menü?
 A3. Auf die Ausstellautos und die Ferraris springen: steht man oben?

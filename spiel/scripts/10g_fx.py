@@ -24,8 +24,8 @@ for n in names:
     s=unreal.load_asset(f"{R}/Meshes/SM_{n}")
     if not s: out.append("FEHLT "+n); continue
     s.modify(); st=n.split("_")[-1]; car=n[2:].split("_")[0]; rb="Rainbow" if st=="8" else ""
-    M=dict(Pal="M_Pal",Paint="MI_CarFinal" if car=="10" or n=="Mini10" else "MI_CarEpic" if st=="3" else f"MI_Car{car}_{st}",Fx="MI_Fx"+rb,Aura="MI_Aura"+rb)
-    sl=[str(x.material_slot_name) for x in s.static_materials]
+    M=dict(Pal="M_Pal",Wheel="M_Pal",Paint="MI_CarFinal" if car=="10" or n=="Mini10" else "MI_CarEpic" if st=="3" else f"MI_Car{car}_{st}",Fx="MI_Fx"+rb,Aura="MI_Aura"+rb)
+    sl=[str(x.material_slot_name) for x in s.static_materials]; assert n=="Mini10" or sl==["Paint","Pal","Fx","Aura","Wheel"],(n,sl)
     for i,x in enumerate(sl): s.set_material(i,unreal.load_asset(f"{R}/Materials/{M[x]}"))
     SMS.remove_collisions(s)
     if n=="Mini10": SMS.add_simple_collisions(s,unreal.ScriptCollisionShapeType.BOX)

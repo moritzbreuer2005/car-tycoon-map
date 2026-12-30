@@ -173,9 +173,11 @@ def car(L,W,st,cab,wb,r=35,rim="steel",spokes=5,flare=None,skirt="dark",extra=()
             m.text(str(no),(xn,s*(yn+1.6),50),(s,0,0),(0,0,1),15,"ink",3.4,(0,s,0))
     # Haltung: Karosserie breiter und flacher, Raeder nur nach aussen schieben
     o=[]
-    for i,(a,b,c_,n,cc,sl) in enumerate(m.t):
+    for i,(a,b,c_,n,cc,sl,*_) in enumerate(m.t):
         w=next((d for i0,i1,d in WH if i0<=i<i1),None)
-        if w is not None: k=lambda p:(p[0],p[1]+w,p[2])
+        if w is not None:
+            k=lambda p:(p[0],p[1]+w,p[2])
+            if sl=="Pal" and not(cc in("concrete","red") or (cc=="black" and abs(n[1])>.99)): x_=min((-c,c),key=lambda v:abs(a[0]-v)); o.append((k(a),k(b),k(c_),n,cc,"Wheel",tuple((p[0]-x_,p[2]-r) for p in(a,b,c_)))); continue
         else: k=lambda p:(p[0],p[1]*KY,p[2]*KZ+Z0); n=unit((n[0],n[1]/KY,n[2]/KZ))
         o.append((k(a),k(b),k(c_),n,cc,sl))
     m.t=o; return m
@@ -386,10 +388,10 @@ AB=dict(B=[[(0,0),(0,1.6),(.65,1.6),(.95,1.4),(.95,1.05),(.65,.82),(0,.82)],[(.6
 AB.update(C=[[(1,1.3),(.7,1.6),(.3,1.6),(0,1.2),(0,.4),(.3,0),(.7,0),(1,.3)]],V=[[(0,1.6),(.5,0),(1,1.6)]],X=[[(0,0),(1,1.6)],[(0,1.6),(1,0)]],Q=[[(.3,0),(0,.4),(0,1.2),(.3,1.6),(.7,1.6),(1,1.2),(1,.4),(.7,0),(.3,0)],[(.6,.45),(1,0)]],**{k:v for k,v in GL.items() if k.isdigit()})
 AB["?"]=[arc(.5,1.15,.45,165,-55,7)+[(.5,.62),(.5,.42)],[(.5,.2),(.5,0)]]; AB["-"]=[[(.15,.8),(.85,.8)]]; AB[" "]=[]
 def word(m,t,o,u,v,h,c,n,w=.24):
-    k=h/1.6; L=[.55 if q in"I " else 1 for q in t]; x=-(sum(L)+.42*(len(t)-1))/2
+    k=h/1.6; L=[.55 if q in"I " else 1 for q in t]; g=.42 if w==.24 and h<30 else max(.42,w*1.28+.2); x=-(sum(L)+g*(len(t)-1))/2
     for q,l in zip(t,L):
         for p in AB[q]: m.stroke([((a+x-(.22 if q=="I" else 0))*k,b*k-h/2) for a,b in p],h*w*.8,o,u,v,c,1,n)
-        x+=l+.42
+        x+=l+g
 def brand(name,zf,zr=None,a=8.5,plate_=None,banner=None):
     # Plakette vorn (und hinten), Kennzeichen mit dem Markennamen, Streifen mit Namen oben auf der Frontscheibe
     bg,fg,L=MARK[name]

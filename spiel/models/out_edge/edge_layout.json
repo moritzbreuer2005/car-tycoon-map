@@ -1454,10 +1454,10 @@ true
 "EdgeBalloon": 298,
 "EdgeBridge": 862,
 "EdgeHill": 638,
-"EdgeGrove": 636,
+"EdgeGrove": 2117,
 "EdgeVerge": 498
 },
-"summe": 86620,
+"summe": 104392,
 "box": {
 "EdgeWater": [
 -2450,
@@ -1521,7 +1521,7 @@ true
 -60,
 760,
 1026,
-1615
+1865
 ],
 "EdgeWheel": [
 -1500,

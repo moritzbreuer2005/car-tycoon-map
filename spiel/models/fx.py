@@ -23,12 +23,13 @@ class F(M):
             for j in range(n):
                 q=[Q[i][j],Q[i][(j+1)%n],Q[i+1][(j+1)%n],Q[i+1][j]]; m=tuple(sum(v[k] for v in q)/4-(P[i][k]+P[i+1][k])/2 for k in range(3)); s.fx(q,c,[A[i],A[i],A[i+1],A[i+1]],b,out=m)
     def write2(s,path,name):
-        sl=[x for x in("Paint","Pal","Fx","Aura") if any(t[5]==x for t in s.t)]; N_=smooth(s.t); V={};N={};U={};o=["o "+name];G=[]; ix=lambda d,k:d.setdefault(k,len(d)+1)
+        sl=[x for x in("Paint","Pal","Fx","Aura","Wheel") if any(t[5]==x for t in s.t)]; N_=smooth(s.t); V={};N={};U={};o=["o "+name];G=[]; ix=lambda d,k:d.setdefault(k,len(d)+1)
         for g in sl:
             G.append("usemtl "+g)
             for t,(na,nb,nc) in zip(s.t,N_):
                 if t[5]!=g: continue
-                if len(t)>6: i=FIX.index(t[4]); uv=[((i%8+.06+.88*a)/8,1-(i//8+b)/8) for a,b in t[6]]
+                if g=="Wheel": i=IDX[t[4]]; uv=[((i%8+.5+.44*x/46)/8,1-(i//8+.5+.44*z/46)/8) for x,z in t[6]]
+                elif len(t)>6: i=FIX.index(t[4]); uv=[((i%8+.06+.88*a)/8,1-(i//8+b)/8) for a,b in t[6]]
                 else: i=IDX[t[4]]; uv=[((i%8+.5)/8,1-(i//8+.5)/8)]*3
                 a,b,c=t[:3]
                 G.append("f "+" ".join(f"{ix(V,(round(p[0],2),round(-p[1],2),round(p[2],2)))}/{ix(U,(round(u[0],5),round(u[1],5)))}/{ix(N,(round(n[0],3),round(-n[1],3),round(n[2],3)))}" for p,u,n in((a,uv[0],na),(c,uv[2],nc),(b,uv[1],nb))))
@@ -146,7 +147,7 @@ def boss():
     return X
 def view_copy(m,paint=None):
     # fuer die Vorschau: Effektfarben als eigene Namen in der Palette
-    o=M(); o.t=[(t[0],t[1],t[2],t[3],("fx_"+t[4]) if len(t)>6 else t[4],"Pal" if len(t)>6 else t[5]) for t in m.t if t[5]!="Aura"]; return o
+    o=M(); o.t=[(t[0],t[1],t[2],t[3],("fx_"+t[4]) if t[5]=="Fx" else t[4],"Pal" if t[5] in("Fx","Wheel") else t[5]) for t in m.t if t[5]!="Aura"]; return o
 def ALL():
     for st in(3,5,6,7,8):
         for i in range(10): yield i,st,build(i,st)
@@ -159,5 +160,5 @@ if __name__=="__main__":
     for i,st,m in ALL():
         n=f"Fx{i}_{st}"; s,k=m.write2(f"out_fx/SM_{n}.obj","SM_"+n); mx=max(mx,k)
     import world; print("Plaza",world.plaza().write("out_fx/SM_Plaza.obj","SM_Plaza"))
-    k=boss(); mini=M(); mini.t=[(*[tuple(v*.15 for v in p) for p in t[:3]],*t[3:]) for t in k.t]; mini.write("out_fx/SM_Mini10.obj","SM_Mini10")
+    k=boss(); mini=M(); mini.t=[(*[tuple(v*.15 for v in p) for p in t[:3]],*t[3:5],"Pal" if t[5]=="Wheel" else t[5]) for t in k.t]; mini.write("out_fx/SM_Mini10.obj","SM_Mini10")
     print("51 Modelle, hoechstens",mx,"Dreiecke",len(k.t))

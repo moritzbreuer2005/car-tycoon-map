@@ -170,13 +170,23 @@ GroundPaint(Rarity:int):material =
         8 => CarArt.Materials.MI_AuraRainbow{}
         _ => CarArt.Materials.MI_Aura{}
 
-# Slots: 0 Lack, 1 bleibt, 2 leuchtende Teile, 3 Schein am Boden. Die letzten zwei gibt es nur bei FxMeshes.
+# Raeder: stehen still, rollen auf der Strecke oder drehen schnell im Rennen (Material M_Wheel, 68_wheel_mat.py)
+wheel_kind := enum{Still, Rolling, Racing}
+
+WheelPaint(Kind:wheel_kind):material =
+    case (Kind):
+        wheel_kind.Still => CarArt.Materials.M_Pal{}
+        wheel_kind.Rolling => CarArt.Materials.MI_WheelRoll{}
+        wheel_kind.Racing => CarArt.Materials.MI_WheelRace{}
+
+# Slots: 0 Lack, 1 bleibt, dann bei CarMeshes 2 Raeder, bei FxMeshes 2 leuchtende Teile, 3 Schein am Boden, 4 Raeder.
 # Full: alle Effekte. Ohne Full die leichte Fassung fuer Strecke und Parkplatz, wo viele Autos stehen.
-DressCar(Prop:creative_prop, Key:int, Full:logic):void =
+DressCar(Prop:creative_prop, Key:int, Full:logic, Wheels:wheel_kind):void =
     if (Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10]):
         if (Rarity < 2, Body := CarMeshes()[Car]):
             Prop.SetMesh(Body)
             Prop.SetMaterial(KeyPaint(Key), ?Index := 0)
+            Prop.SetMaterial(WheelPaint(Wheels), ?Index := 2)
         else:
             Kind := if (Car >= NormalCars) then 0 else if (Full?, Rarity >= 5) then Rarity - 4 else 0
             if (Body := FxMeshes()[Car * 5 + Kind]):
@@ -184,6 +194,12 @@ DressCar(Prop:creative_prop, Key:int, Full:logic):void =
                 Prop.SetMaterial(KeyPaint(Key), ?Index := 0)
                 Prop.SetMaterial(GlowPaint(Rarity), ?Index := 2)
                 Prop.SetMaterial(GroundPaint(Rarity), ?Index := 3)
+                Prop.SetMaterial(WheelPaint(Wheels), ?Index := 4)
+
+# Nur die Raeder umschalten, das Auto bleibt wie es ist.
+SpinWheels(Prop:creative_prop, Key:int, Wheels:wheel_kind):void =
+    Place := if (Rarity := Quotient[Mod[Key, 100], 10], Rarity < 2) then 2 else 4
+    Prop.SetMaterial(WheelPaint(Wheels), ?Index := Place)
 
 MiniMeshes()<transacts>:[]mesh = array:
     CarArt.Meshes.SM_Mini0_asset

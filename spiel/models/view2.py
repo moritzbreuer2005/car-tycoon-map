@@ -34,10 +34,10 @@ def render(m,cam,to,W=900,H=600,fov=80,ss=1,paint=(240,240,245),trim=(95,191,63)
     if not SN or len(SN)!=len(tris):
         SN=smooth(tris)
         if hasattr(m,"t"): m.sn=SN
-    for (a,b,c,n,col,sl),nn in zip(tris,SN):
+    for (a,b,c,n,col,sl,*_),nn in zip(tris,SN):
         v0=sub(a,cam)
         if dot(n,v0)>=0: continue
-        g=GLOW[col] if sl=="Pal" else 0; gl=.45 if sl=="Paint" or col=="glass" else .12 if col in("gold","steel","tread") else 0; P=[]
+        g=GLOW[col] if sl in("Pal","Wheel") else 0; gl=.45 if sl=="Paint" or col=="glass" else .12 if col in("gold","steel","tread") else 0; P=[]
         for v,q in((v0,nn[0]),(sub(b,cam),nn[1]),(sub(c,cam),nn[2])):
             P.append((dot(v,r),dot(v,u),dot(v,f),lum(q,g,unit(v) or f if gl else f,gl)))
         if P[0][2]<NEAR and P[1][2]<NEAR and P[2][2]<NEAR: continue

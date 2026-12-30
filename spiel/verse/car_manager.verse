@@ -586,7 +586,7 @@ car_manager := class(creative_device):
         Mine := RideNumber
         Start := vector3{X := 0.0, Y := -1500.0, Z := 4.0}
         Facing := MakeRotationFromYawPitchRollDegrees(-90.0, 0.0, 0.0)
-        DressCar(EndCar, FinalKey, true)
+        DressCar(EndCar, FinalKey, true, wheel_kind.Racing)
         if (EndCar.TeleportTo[Start, Facing]) {}
         EndCar.Show()
         EndCar.MoveTo(vector3{X := 0.0, Y := -9000.0, Z := 4.0}, Facing, 7.0)
@@ -2167,9 +2167,9 @@ car_manager := class(creative_device):
                 set Wanted += array{Key}
         Below := if (Wanted.Length > Plot.Cars.Length, First := Wanted.Slice[0, Plot.Cars.Length]) then First else Wanted
         Above := Wanted.Slice[Below.Length] or array{}
-        ShowRow(Plot.Cars, Plot.Shown, Below, false)
+        ShowRow(Plot.Cars, Plot.Shown, Below, false, wheel_kind.Rolling)
         set Plot.Shown = Below
-        ShowRow(Plot.UpCars, Plot.UpShown, Above, false)
+        ShowRow(Plot.UpCars, Plot.UpShown, Above, false, wheel_kind.Rolling)
         set Plot.UpShown = Above
         Size := ParkRoom(Me)
         Pages := ParkPages(Me)
@@ -2178,9 +2178,9 @@ car_manager := class(creative_device):
         AllParked := ParkedKeys(Me, (Me.ParkPage + 1) * Size)
         Waiting := AllParked.Slice[Me.ParkPage * Size, AllParked.Length] or array{}
         Plot.ParkSign.Write(CarText("{Me.ParkPage + 1}/{Pages}"))
-        ShowRow(Plot.ParkedCars, Plot.ParkShown, Waiting, false)
+        ShowRow(Plot.ParkedCars, Plot.ParkShown, Waiting, false, wheel_kind.Still)
         set Plot.ParkShown = Waiting
-        ShowRow(Plot.AdCars, Plot.AdShown, Me.AdKeys, true)
+        ShowRow(Plot.AdCars, Plot.AdShown, Me.AdKeys, true, wheel_kind.Still)
         for (Index -> Hull : Plot.AdHulls):
             if (Key := Me.AdKeys[Index], Key >= 0) then Hull.Show() else Hull.Hide()
         for (Index -> Info : Plot.AdInfos, Face := Plot.AdFaces[Index]):
@@ -2198,12 +2198,12 @@ car_manager := class(creative_device):
             Info.Write(CarText("SHOW A CAR\nOPEN YOUR PHONE\nMY CARS\nTAP A CAR"))
 
     # Nur was sich geaendert hat, bekommt ein neues Modell.
-    ShowRow(Props:[]creative_prop, Before:[]int, Wanted:[]int, Full:logic):void =
+    ShowRow(Props:[]creative_prop, Before:[]int, Wanted:[]int, Full:logic, Wheels:wheel_kind):void =
         for (Index -> Prop : Props):
             Old := Before[Index] or -1
             if (Key := Wanted[Index], Key >= 0):
                 if (Key <> Old):
-                    DressCar(Prop, Key, Full)
+                    DressCar(Prop, Key, Full, Wheels)
                     Prop.Show()
             else:
                 Prop.Hide()
@@ -2279,7 +2279,7 @@ car_manager := class(creative_device):
                     Sleep(0.0)
                 else:
                     set Visible = true
-                    DressCar(Prop, Key, false)
+                    DressCar(Prop, Key, false, wheel_kind.Still)
                     if (Prop.TeleportTo[Above]) {}
                     Prop.Show()
                     Sleep(0.0)
@@ -2707,16 +2707,25 @@ car_manager := class(creative_device):
     RacePoint(Marker:creative_prop):vector3 =
         Marker.GetTransform().Translation + vector3{X := 0.0, Y := 0.0, Z := MarkerLift}
 
+    # Welches Auto auf welcher Bahn steht, damit sich seine Raeder umschalten lassen
+    var RaceKeys:[]int = array{0, 0}
+
+    SpinRaceCar(Lane:int, Wheels:wheel_kind):void =
+        if (Prop := RaceCars[Lane], Key := RaceKeys[Lane]):
+            SpinWheels(Prop, Key, Wheels)
+
     PlaceRaceCar(Lane:int, Key:int):void =
         if (Prop := RaceCars[Lane], Start := RaceStarts[Lane], End := RaceEnds[Lane]):
             From := RacePoint(Start)
             To := RacePoint(End)
-            DressCar(Prop, Key, true)
+            DressCar(Prop, Key, true, wheel_kind.Still)
+            if (set RaceKeys[Lane] = Key) {}
             if (Prop.TeleportTo[From, MakeRotationFromYawPitchRollDegrees(YawTo(From, To), 0.0, 0.0)]) {}
             Prop.Show()
 
     # Zielt immer 0.5 s voraus und bekommt nach 0.2 s ein neues Ziel, bevor es ankommt. So bleibt das Auto nie kurz stehen.
     MoveRaceCar(Lane:int, Racer:car_racer)<suspends>:void =
+        SpinRaceCar(Lane, wheel_kind.Racing)
         if (Prop := RaceCars[Lane], Start := RaceStarts[Lane], End := RaceEnds[Lane]):
             From := RacePoint(Start)
             To := RacePoint(End)
@@ -2737,6 +2746,7 @@ car_manager := class(creative_device):
             To := RacePoint(End)
             Share := (Racer.Meters + Racer.Speed(GetSimulationElapsedTime()) * 0.8) / RaceLength
             Prop.MoveTo(From + (To - From) * Min(1.05, Share), Prop.GetTransform().Rotation, 1.6)
+        SpinRaceCar(Lane, wheel_kind.Still)
 
     SetRaceCamera(First:car_player, Second:?car_player, On:logic):void =
         for (Me : array{option{First}, Second}, Racer := Me?, Racer.Active?):
