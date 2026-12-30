@@ -23,6 +23,10 @@ RarityPaint(Rarity:int):material =
         2 => CarArt.Materials.MI_Paint_Epic{}
         3 => CarArt.Materials.MI_Paint_Legendary{}
         4 => CarArt.Materials.MI_Paint_Mythic{}
+        5 => CarArt.Materials.MI_BoxFx5{}
+        6 => CarArt.Materials.MI_BoxFx6{}
+        7 => CarArt.Materials.MI_BoxFx7{}
+        8 => CarArt.Materials.MI_BoxFx8{}
         _ => CarArt.Materials.MI_Paint_Common{}
 
 SeriesPaint(Series:int):material =
@@ -30,6 +34,60 @@ SeriesPaint(Series:int):material =
         1 => CarArt.Materials.MI_Series_Drift{}
         2 => CarArt.Materials.MI_Series_Sport{}
         _ => CarArt.Materials.MI_Series_Street{}
+
+# Bewegte Lacke der Autos. RarityPaint oben gilt nur noch fuer die Container.
+CarPaint(Car:int, Rarity:int):material =
+    case (Car * 10 + Rarity):
+        5 => CarArt.Materials.MI_Car0_5{}
+        6 => CarArt.Materials.MI_Car0_6{}
+        7 => CarArt.Materials.MI_Car0_7{}
+        8 => CarArt.Materials.MI_Car0_8{}
+        15 => CarArt.Materials.MI_Car1_5{}
+        16 => CarArt.Materials.MI_Car1_6{}
+        17 => CarArt.Materials.MI_Car1_7{}
+        18 => CarArt.Materials.MI_Car1_8{}
+        25 => CarArt.Materials.MI_Car2_5{}
+        26 => CarArt.Materials.MI_Car2_6{}
+        27 => CarArt.Materials.MI_Car2_7{}
+        28 => CarArt.Materials.MI_Car2_8{}
+        35 => CarArt.Materials.MI_Car3_5{}
+        36 => CarArt.Materials.MI_Car3_6{}
+        37 => CarArt.Materials.MI_Car3_7{}
+        38 => CarArt.Materials.MI_Car3_8{}
+        45 => CarArt.Materials.MI_Car4_5{}
+        46 => CarArt.Materials.MI_Car4_6{}
+        47 => CarArt.Materials.MI_Car4_7{}
+        48 => CarArt.Materials.MI_Car4_8{}
+        55 => CarArt.Materials.MI_Car5_5{}
+        56 => CarArt.Materials.MI_Car5_6{}
+        57 => CarArt.Materials.MI_Car5_7{}
+        58 => CarArt.Materials.MI_Car5_8{}
+        65 => CarArt.Materials.MI_Car6_5{}
+        66 => CarArt.Materials.MI_Car6_6{}
+        67 => CarArt.Materials.MI_Car6_7{}
+        68 => CarArt.Materials.MI_Car6_8{}
+        75 => CarArt.Materials.MI_Car7_5{}
+        76 => CarArt.Materials.MI_Car7_6{}
+        77 => CarArt.Materials.MI_Car7_7{}
+        78 => CarArt.Materials.MI_Car7_8{}
+        85 => CarArt.Materials.MI_Car8_5{}
+        86 => CarArt.Materials.MI_Car8_6{}
+        87 => CarArt.Materials.MI_Car8_7{}
+        88 => CarArt.Materials.MI_Car8_8{}
+        95 => CarArt.Materials.MI_Car9_5{}
+        96 => CarArt.Materials.MI_Car9_6{}
+        97 => CarArt.Materials.MI_Car9_7{}
+        98 => CarArt.Materials.MI_Car9_8{}
+        108 => CarArt.Materials.MI_CarFinal{}
+        _ => LowPaint(Rarity)
+
+LowPaint(Rarity:int):material =
+    case (Rarity):
+        1 => CarArt.Materials.MI_CarRare{}
+        2 => CarArt.Materials.MI_CarEpic{}
+        3 => CarArt.Materials.MI_CarLegendary{}
+        4 => CarArt.Materials.MI_CarMythic{}
+        _ => CarArt.Materials.MI_Paint_Common{}
 
 # Golden und Diamond ueberdecken die Farbe der Seltenheit.
 KeyPaint(Key:int):material =
@@ -39,13 +97,93 @@ KeyPaint(Key:int):material =
     else if (Level >= 2):
         CarArt.Materials.MI_Paint_Diamond{}
     else:
-        RarityPaint(Quotient[Mod[Key, 100], 10] or 0)
+        CarPaint(Quotient[Key, 100] or 0, Quotient[Mod[Key, 100], 10] or 0)
 
-# Slot 0 ist der Lack, der Rest bleibt wie im Modell.
-DressCar(Prop:creative_prop, Key:int):void =
-    if (Car := Quotient[Key, 100], Body := CarMeshes()[Car]):
-        Prop.SetMesh(Body)
-        Prop.SetMaterial(KeyPaint(Key), ?Index := 0)
+# Je Auto fuenf Fassungen mit Effekten: leicht, Neon, Chrome, Lava, Galaxy. Danach der letzte Wagen.
+FxMeshes()<transacts>:[]mesh = array:
+    CarArt.Meshes.SM_Fx0_3_asset
+    CarArt.Meshes.SM_Fx0_5_asset
+    CarArt.Meshes.SM_Fx0_6_asset
+    CarArt.Meshes.SM_Fx0_7_asset
+    CarArt.Meshes.SM_Fx0_8_asset
+    CarArt.Meshes.SM_Fx1_3_asset
+    CarArt.Meshes.SM_Fx1_5_asset
+    CarArt.Meshes.SM_Fx1_6_asset
+    CarArt.Meshes.SM_Fx1_7_asset
+    CarArt.Meshes.SM_Fx1_8_asset
+    CarArt.Meshes.SM_Fx2_3_asset
+    CarArt.Meshes.SM_Fx2_5_asset
+    CarArt.Meshes.SM_Fx2_6_asset
+    CarArt.Meshes.SM_Fx2_7_asset
+    CarArt.Meshes.SM_Fx2_8_asset
+    CarArt.Meshes.SM_Fx3_3_asset
+    CarArt.Meshes.SM_Fx3_5_asset
+    CarArt.Meshes.SM_Fx3_6_asset
+    CarArt.Meshes.SM_Fx3_7_asset
+    CarArt.Meshes.SM_Fx3_8_asset
+    CarArt.Meshes.SM_Fx4_3_asset
+    CarArt.Meshes.SM_Fx4_5_asset
+    CarArt.Meshes.SM_Fx4_6_asset
+    CarArt.Meshes.SM_Fx4_7_asset
+    CarArt.Meshes.SM_Fx4_8_asset
+    CarArt.Meshes.SM_Fx5_3_asset
+    CarArt.Meshes.SM_Fx5_5_asset
+    CarArt.Meshes.SM_Fx5_6_asset
+    CarArt.Meshes.SM_Fx5_7_asset
+    CarArt.Meshes.SM_Fx5_8_asset
+    CarArt.Meshes.SM_Fx6_3_asset
+    CarArt.Meshes.SM_Fx6_5_asset
+    CarArt.Meshes.SM_Fx6_6_asset
+    CarArt.Meshes.SM_Fx6_7_asset
+    CarArt.Meshes.SM_Fx6_8_asset
+    CarArt.Meshes.SM_Fx7_3_asset
+    CarArt.Meshes.SM_Fx7_5_asset
+    CarArt.Meshes.SM_Fx7_6_asset
+    CarArt.Meshes.SM_Fx7_7_asset
+    CarArt.Meshes.SM_Fx7_8_asset
+    CarArt.Meshes.SM_Fx8_3_asset
+    CarArt.Meshes.SM_Fx8_5_asset
+    CarArt.Meshes.SM_Fx8_6_asset
+    CarArt.Meshes.SM_Fx8_7_asset
+    CarArt.Meshes.SM_Fx8_8_asset
+    CarArt.Meshes.SM_Fx9_3_asset
+    CarArt.Meshes.SM_Fx9_5_asset
+    CarArt.Meshes.SM_Fx9_6_asset
+    CarArt.Meshes.SM_Fx9_7_asset
+    CarArt.Meshes.SM_Fx9_8_asset
+    CarArt.Meshes.SM_Fx10_8_asset
+
+# Farbe der leuchtenden Teile und des Scheins am Boden. Sonderfarben behalten die eigenen Farben des Autos.
+GlowPaint(Rarity:int):material =
+    case (Rarity):
+        2 => CarArt.Materials.MI_FxEpic{}
+        3 => CarArt.Materials.MI_FxLegendary{}
+        4 => CarArt.Materials.MI_FxMythic{}
+        8 => CarArt.Materials.MI_FxRainbow{}
+        _ => CarArt.Materials.MI_Fx{}
+
+GroundPaint(Rarity:int):material =
+    case (Rarity):
+        2 => CarArt.Materials.MI_AuraEpic{}
+        3 => CarArt.Materials.MI_AuraLegendary{}
+        4 => CarArt.Materials.MI_AuraMythic{}
+        8 => CarArt.Materials.MI_AuraRainbow{}
+        _ => CarArt.Materials.MI_Aura{}
+
+# Slots: 0 Lack, 1 bleibt, 2 leuchtende Teile, 3 Schein am Boden. Die letzten zwei gibt es nur bei FxMeshes.
+# Full: alle Effekte. Ohne Full die leichte Fassung fuer Strecke und Parkplatz, wo viele Autos stehen.
+DressCar(Prop:creative_prop, Key:int, Full:logic):void =
+    if (Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10]):
+        if (Rarity < 2, Body := CarMeshes()[Car]):
+            Prop.SetMesh(Body)
+            Prop.SetMaterial(KeyPaint(Key), ?Index := 0)
+        else:
+            Kind := if (Car >= NormalCars) then 0 else if (Full?, Rarity >= 5) then Rarity - 4 else 0
+            if (Body := FxMeshes()[Car * 5 + Kind]):
+                Prop.SetMesh(Body)
+                Prop.SetMaterial(KeyPaint(Key), ?Index := 0)
+                Prop.SetMaterial(GlowPaint(Rarity), ?Index := 2)
+                Prop.SetMaterial(GroundPaint(Rarity), ?Index := 3)
 
 MiniMeshes()<transacts>:[]mesh = array:
     CarArt.Meshes.SM_Mini0_asset
@@ -58,6 +196,7 @@ MiniMeshes()<transacts>:[]mesh = array:
     CarArt.Meshes.SM_Mini7_asset
     CarArt.Meshes.SM_Mini8_asset
     CarArt.Meshes.SM_Mini9_asset
+    CarArt.Meshes.SM_Mini10_asset
 
 # Kleines Auto fuer die Haende
 DressMini(Device:carryable_spawner_device, Key:int):void =

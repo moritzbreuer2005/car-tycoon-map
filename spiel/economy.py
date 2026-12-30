@@ -12,9 +12,9 @@ R, S, CARS = D["rarities"], D["series"], D["cars"]
 BY_SERIES = [[c for c in CARS if c["series"] == s] for s in range(len(S))]
 PULL = 5.0
 
-def weights(luck):
+def weights(luck, reb=0):
     return [(s, r, S[s]["weight"] * luck ** S[s]["luck_power"] * R[r]["weight"] * luck ** R[r]["luck_power"])
-            for s in range(len(S)) for r in range(len(R))]
+            for s in range(len(S)) for r in range(len(R)) if R[r].get("rebirth", 0) <= reb]
 
 def avg_income(s, r):
     return statistics.mean(c["income"] for c in BY_SERIES[s]) * R[r]["income"]
@@ -33,7 +33,7 @@ def run(seed):
             if left == 0: low = value(k); break
         return total, (low if left == 0 else 0.0)
     def mult(): return (1 + D["seats"]["bonus_percent"] / 100 * seat) * (1 + D["rebirth"]["bonus_percent"] / 100 * reb)
-    total, low = board(); inc = total * mult(); W = weights(D["truck"]["luck"][0] * 1.0); reserved = None
+    total, low = board(); inc = total * mult(); W = weights(D["truck"]["luck"][0] * 1.0, reb); reserved = None
     while t < HOURS * 3600:
         t += PULL; cash += inc * PULL
         while busy and busy[0][0] <= t:
@@ -51,11 +51,11 @@ def run(seed):
         if can("track", track, D["track"]) and sum(owned.values()) >= D["track"]["slots"][track]:
             track += 1; cash -= D["track"]["prices"][track]; note("track %d" % (track + 1))
         elif can("garage", garage, D["garages"]): garage += 1; cash -= D["garages"]["prices"][garage]; note("garage %d" % (garage + 1))
-        elif can("truck", truck, D["truck"]): truck += 1; cash -= D["truck"]["prices"][truck]; note("truck %d" % (truck + 1)); W = weights(D["truck"]["luck"][truck] * (1 + D["rebirth"]["bonus_percent"] / 100 * reb))
+        elif can("truck", truck, D["truck"]): truck += 1; cash -= D["truck"]["prices"][truck]; note("truck %d" % (truck + 1)); W = weights(D["truck"]["luck"][truck] * (1 + D["rebirth"]["bonus_percent"] / 100 * reb), reb)
         elif can("seats", seat, D["seats"]): seat += 1; cash -= D["seats"]["prices"][seat]; note("seats %d" % seat)
         total, low = board(); inc = total * mult()
         if reb < len(D["rebirth"]["prices"]) and cash >= D["rebirth"]["prices"][reb]:
-            cash = D["start_cash"]; reb += 1; note("REBIRTH %d" % reb); W = weights(D["truck"]["luck"][truck] * (1 + D["rebirth"]["bonus_percent"] / 100 * reb)); inc = total * mult()
+            cash = D["start_cash"]; reb += 1; note("REBIRTH %d" % reb); W = weights(D["truck"]["luck"][truck] * (1 + D["rebirth"]["bonus_percent"] / 100 * reb), reb); inc = total * mult()
         if saving or len(busy) > garage: continue
         if reserved: s, r = reserved
         else:

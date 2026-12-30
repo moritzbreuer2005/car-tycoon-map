@@ -460,7 +460,6 @@ def planter(m,x,y,seed=0,k=1,h=430): m.lathe(x,y,-2,[(74,0,"white"),(84,42,"whit
 def lamp(m,x,y,dx):
     m.lathe(x,y,-2,[(28,0,"ink"),(12,32,"ink"),(9,630,"steel")],"steel",6); m.beam((x,y,622),(x+dx*130,y,650),12,12,"steel"); m.box(x+dx*130,y,632,90,40,12,"dark"); m.box(x+dx*130,y,626,76,30,7,"Lwhite")
 def plaza():
-    from cars import CARS
     m=M(); m.skirt(-2000,-9400,2000,11200,-60,-2,"dark"); PY=(-6400,0,6400)
     def cut(a,b,holes):
         # Laengs aufteilen, damit nichts uebereinander liegt
@@ -504,11 +503,11 @@ def plaza():
     for i,(x,y) in enumerate([(sx*xx,sy*yy) for sx in(-1,1) for sy in(-1,1) for xx,yy in((1700,2050),(1700,4500),(1700,8300))]):
         planter(m,x,y,i,1.25,460)
     # Vier Blickfaenge zwischen den Einfahrten
-    for x,y in((1500,3250),(-1500,-3250)):
+    for x,y in((1500,3250),(-1500,-3250),(1500,-3250),(-1500,3250)):
         m.lathe(x,y,-2,[(360,0,"white"),(360,24,"white"),(350,34,"white"),(302,34,"royal"),(300,50,"gold"),(290,58,"gold")],"white",28,top="ink")
         for k in range(4): a=math.radians(45+90*k); m.cyl(x+400*math.cos(a),y+400*math.sin(a),-2,9,92,"gold",n=6); q=math.radians(135+90*k); k<3 and m.beam((x+400*math.cos(a),y+400*math.sin(a),84),(x+400*math.cos(q),y+400*math.sin(q),84),6,6,"red")
-    m.add(CARS[9],1500,3250,58,200,1,"red")
-    x,y=-1500,-3250 # Rennhelm, rund, mit gewoelbtem Visier
+    # Auf den vier Sockeln steht der letzte Ferrooni als eigenes Teil (scripts/56_ferrari.py), Helm, Kiosk und Reifen stehen jetzt an den Strassenenden
+    x,y=-1400,-8950 # Rennhelm, rund, mit gewoelbtem Visier
     N=20; H=[(148,56),(188,72),(218,112),(233,170),(230,236),(212,300),(176,352),(120,386),(50,400)]; col=["ink","white","white","red","red","white","white","red"]
     m.lathe(x,y,0,H,"red",N,top="red") if 0 else [m.lathe(x,y,0,[a,(*b,c)],c,N,top=(b is H[-1] and "red")) for a,b,c in zip(H,H[1:],col)]
     V=[(236,176),(247,188),(248,232),(238,288),(222,300)]; B=[]
@@ -517,17 +516,17 @@ def plaza():
         for i in range(4): q=(a[i],b[i],b[i+1],a[i+1]); m.quad(*q,"glass" if i in(1,2) else "gold",(q[0][0]-x,q[0][1]-y,(-60,30,90,200)[i]))
     for s in(-1,1): m.lathe(x+40,y+s*225,205,[(40,0),(40,s*14),(26,s*20)],"gold",14,"y",top=s>0); s<0 and m.face([(x+40+26*math.cos(2*math.pi*(i+.5)/14),y-245,205+26*math.sin(2*math.pi*(i+.5)/14)) for i in range(14)],"gold",(0,-1,0))
     m.rings([[(x-150+30*k,y+a,z0+b) for a,b in((-22,-8),(-14,12),(14,12),(22,-8))] for k,z0 in enumerate((376,392,404,410,412,410,404,392,376,350))],"gold",top="gold",bot="gold")
-    x,y=1500,-3250 # Kiosk, rund, mit gestreiftem Dach
+    x,y=1400,-8950 # Kiosk, rund, mit gestreiftem Dach
     m.lathe(x,y,-2,[(190,0,"teal"),(190,96,"teal"),(208,100,"white"),(208,112,"white"),(60,112,"white"),(60,270,"cream")],"teal",20,top=False)
     for k in range(20):
         a,b=[2*math.pi*(q+.5)/20 for q in(k,k+1)]; c="red" if k%2 else "white"; g=lambda t,r,z:(x+r*math.cos(t),y+r*math.sin(t),z); o=(math.cos((a+b)/2),math.sin((a+b)/2),1)
         for (r0,z0),(r1,z1) in zip([(288,282),(200,330),(96,392),(20,440)],[(200,330),(96,392),(20,440)]): m.quad(g(a,r0,z0),g(b,r0,z0),g(b,r1,z1),g(a,r1,z1),c,o)
         t=(a+b)/2; m.two([g(a,288,282),g(b,288,282),g(b,290,258),g(t,291,246),g(a,290,258)],c)
     m.lathe(x,y,262,[(284,20),(60,14)],"cream",20,top=False); m.lathe(x,y,430,[(10,0),(24,16),(28,34),(18,54),(6,62)],"gold",12)
-    for dx,dy,c in((-250,470,"yellow"),(150,-480,"sky")):
+    for dx,dy,c in((-400,200,"yellow"),(400,-200,"sky")):
         m.lathe(x+dx,y+dy,-2,[(44,0),(40,8),(9,14),(8,240)],"white",10); m.lathe(x+dx,y+dy,68,[(76,0),(82,5),(78,10)],"white",16); m.lathe(x+dx,y+dy,68,[(8,-24),(76,0)],"white",10,top=False)
         for k in range(16): a,b=[2*math.pi*q/16 for q in(k,k+1)]; g=lambda t,r,z:(x+dx+r*math.cos(t),y+dy+r*math.sin(t),z); e=c if k%2 else "white"; m.quad(g(a,152,226),g(b,152,226),g(b,80,268),g(a,80,268),e,(0,0,1)); m.quad(g(a,80,268),g(b,80,268),g(b,6,290),g(a,6,290),e,(0,0,1)); m.quad(g(a,152,226),g(b,152,226),g(b,6,284),g(a,6,284),"concrete",(0,0,-1))
-    x,y=-1500,3250 # Reifen-Denkmal, rund
+    x,y=-1420,9000 # Reifen-Denkmal, rund
     m.rbox(x,y,-2,620,340,42,"white",18,bottom=False); m.rbox(x,y,38,540,260,34,"royal",14,bottom=False)
     m.lathe(x,y,330,[(176,-74),(232,-78),(262,-62),(270,-40),(270,40),(262,62),(232,78),(176,74)],"rubber",22,"y",top=False)
     m.lathe(x,y,330,[(266,-20),(272,-18),(272,18),(266,20)],"tread",22,"y",top=False)

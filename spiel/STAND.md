@@ -1,3 +1,13 @@
+# IN ARBEIT 30.12.2026, 05:30: Sonderautos, End-Ferrari, Kalender. CODE NOCH NICHT IN UEFN, noch nicht gebaut
+Grundlage ist die Fassung im Projekt von 04:55 (jemand anderes: Haende, Tempo, Ausstell-Auswahl, Parkhaus, Boosts). Nie mehr alte Dateien aus verse/ darueberkopieren, vorher vergleichen. Sicherung: sicherung_verse/uebernommen_0455.
+- Modelle: models/fx.py -> out_fx (50 SM_Fx<Auto>_<3,5,6,7,8>, SM_Fx10_8 letzter Wagen, SM_Mini10). 3 = leichte Fassung fuer Strecke und Parkplatz. Import 10g_fx.py, alles zusammen fx_all.sh.
+- Bewegung steckt in den Materialien M_Fx, M_Aura, M_CarFx (55_fx.py), kein Niagara. Im Performance-Modus nicht getestet.
+- Seltenheit 5 Neon ab R2, 6 Chrome ab R3, 7 Lava ab R4, 8 Galaxy ab R5. Letzter Wagen "Ferrooni Finale" Schluessel 1080, 100K/s, ab R5, 0,2 % je gekauftem Container, spaetestens nach 900, einmal je Spieler, unverkaeuflich, danach Schlussmeldung.
+- Tabellen von Hand gibt es nicht mehr, alles steht in car_data.json (gen_tables.py).
+- Handy: Collection mit zweitem Blatt SPECIAL, Odds mit 13 Zeilen, Rewards = Kalender 5 x 2 Tage (abholen statt automatisch; Tag 5 Epic-Auto, Tag 10 Mythic-Auto, danach von vorn).
+- Platz: world.py plaza() hat vier Sockel (+-1500, +-3250); Helm und Kiosk stehen jetzt bei y -8950, Reifen bei (-1420, 9000). Ferraris: 56_ferrari.py.
+- UEFN: Modelle, Materialien, 28 Bilder importiert. OFFEN: W_Plaza ist im Team durch "vex 1!" ausgecheckt, der Umbau wurde deshalb womoeglich zurueckgenommen. Danach: 10g_fx.py ONLYNEW="Plaza", 18_lods, 56_ferrari, 58_show (Bilder), Verse nach Content, bauen, 50_wire --dry, speichern, pruefen.
+
 # AKTUELL 30.12.2026, vierter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
 - Handy in der Hand = Epics Signalfernsteuerung legendaer (52_remote.py: PhoneRemote, PhoneGranter; Code HoldPhone, Klick -> OnPhoneKey). Kein held_item_template noetig. Taste (Harvesting Tool) schaltet jetzt Handy / blosse Haende um (OnHandKey), das Menue geht per Klick auf; nur ohne Handy im Slot oeffnet die Taste das Menue.
 - Lebens- und Schildanzeige aus, Waffenleiste hat 2 Slots, Handy und leer = blosse Haende (CleanHud, TwoSlots in car_manager.verse). Nicht im Spiel getestet.

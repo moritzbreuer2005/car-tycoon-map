@@ -95,6 +95,13 @@ car_plot := class(creative_device):
     # Autos auf der Strecke und deren Mitte, 30 cm unter dem Boden. Die Form der Runde steht in TrackShape.
     @editable Cars:[]creative_prop = array{}
     @editable TrackAnchor:creative_prop = creative_prop{}
+    # Parkhaus: zwei Decks, der Aufzug und je Stockwerk ein Knopf (Boden zuerst). ParkedCars enthaelt erst den Boden, dann die Decks.
+    @editable ParkDecks:[]creative_prop = array{}
+    @editable LiftProp:creative_prop = creative_prop{}
+    @editable LiftButtons:[]button_device = array{}
+    # Schmuck der Strecke, je Ausbaustufe ein Stueck, und die Autos auf der oberen Bahn
+    @editable TrackDecor:[]creative_prop = array{}
+    @editable UpCars:[]creative_prop = array{}
     var Owner:?car_player = false
     var BoxHomes:[]transform = array{}
     var SignHomes:[]transform = array{}
@@ -105,6 +112,7 @@ car_plot := class(creative_device):
     var AutoShown:?sign_kind = false
     var ParkShown:[]int = array{}
     var AdShown:[]int = array{}
+    var UpShown:[]int = array{}
 
 garage_state := enum{Empty, Busy, Ready}
 
@@ -134,6 +142,7 @@ car_player := class<unique>:
     var GiftAt:float = 0.0
     var DailyDay:int = 0
     var DailyStreak:int = 0
+    var SinceFinal:int = 0
     var RaceWins:int = 0
     # Nur fuer diese Sitzung
     var Active:logic = false
@@ -143,10 +152,17 @@ car_player := class<unique>:
     var BetterParked:logic = false
     var AtStall:int = -1
     var ParkPage:int = 0
-    var Boosted:logic = false
-    var BoostAt:float = 0.0
-    var CarryFast:logic = false
-    var CarryFastAt:float = 0.0
+    # 0 normal, 1 schnell, 2 schnell beim Tragen
+    var SpeedMode:int = 0
+    var SpeedAt:float = 0.0
+    var MagnetUntil:float = 0.0
+    var SpeedUntil:float = 0.0
+    var MagnetBuys:int = 0
+    var SpeedBuys:int = 0
+    var ParkFloors:int = 0
+    # Wunschautos fuer die zwei Plaetze vorne, -1 = automatisch das beste
+    var AdPicks:[]int = array{-1, -1}
+    var Replay:event() = event(){}
     var Racing:logic = false
     var Income:float = 0.0
     var OnTrack:int = 0
@@ -160,10 +176,18 @@ car_player := class<unique>:
     var Auto:logic = false
     # Bis dahin haelt sich die Automatik zurueck, weil der Spieler selbst zieht oder kauft
     var AutoHold:float = 0.0
+    var AutoSwitched:float = -1.0
+    # Worauf die Automatik gerade wartet, sonst leer
+    var AutoNote:string = ""
+    # Garantierter Container, und seit wann der jetzige da steht
+    var OfferSure:logic = false
+    var OfferAt:float = 0.0
     var Music:logic = true
     var NextPull:float = 0.0
     var LuckUntil:float = 0.0
     var SellUntil:float = 0.0
+    var SellKey:int = -1
+    var SellAll:logic = false
     var RacePrizeAt:float = 0.0
     # Zuletzt gezeigte Texte, damit Schilder nur bei Aenderung neu geschrieben werden
     var LastPad:string = "-"
@@ -183,6 +207,15 @@ car_bay_press := class:
     Plot:car_plot
     Bay:int
     OnPressed(Agent:agent):void = Game.PressBay(Plot, Bay, Agent)
+
+car_lift_press := class:
+    Game:car_manager
+    Plot:car_plot
+    Story:int
+    OnPressed(Agent:agent):void = Game.UseLift(Plot, Story, Agent)
+
+# Unsichtbarer Gegenstand fuer den zweiten Slot: wer ihn auswaehlt, hat blosse Haende.
+hands_item := class<final_super>(item_component){}
 
 car_manager := class(creative_device):
     Logger:log = log{Channel := car_log}
@@ -235,6 +268,13 @@ car_manager := class(creative_device):
     CarryStep:float = 0.12
     # Das Geraet wirkt ohne Zeitgrenze; ab und zu neu, falls die Wirkung durch Neustart der Figur weg ist
     BoostAgain:float = 30.0
+    # Hoehe der oberen Bahn und der Parkdecks ueber dem Boden, muss zu den Modellen passen (scripts/make_meshes.py)
+    UpTrackHeight:float = 860.0
+    DeckHeights:[]float = array{0.0, 580.0, 1000.0}
+    # Wo man aus dem Aufzug kommt, von der Mitte der Strecke aus
+    LiftExit:vector3 = vector3{X := 0.0, Y := 880.0, Z := 130.0}
+    ConvoyTime:float = 120.0
+    DailyDays:int = 10
     # Hoehe der Autos ueber den Markern, die 30 cm unter dem Boden stehen
     MarkerLift:float = 32.0
 
@@ -259,7 +299,7 @@ car_manager := class(creative_device):
                 Sign.GetTransform()
             WirePlot(Plot)
             ClearPlot(Plot)
-            Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + Plot.AdCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace})
+            Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + Plot.AdCars + Plot.ParkDecks + Plot.TrackDecor + Plot.UpCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace, Plot.LiftProp})
         Protect(ConvoyProps + RaceCars)
         ConvoyButton.InteractedWithEvent.Subscribe(OnConvoyPressed)
         PhoneKey.PressedEvent.Subscribe(OnHandKey)
@@ -277,7 +317,8 @@ car_manager := class(creative_device):
             OnPlayerAdded(P)
         # Erst jetzt und je Takt nur ein Platz, damit der Start nicht zu viel auf einmal rechnet.
         for (Plot : Plots):
-            StartLaps(Plot)
+            StartLaps(Plot, Plot.Cars, 0.0)
+            StartLaps(Plot, Plot.UpCars, UpTrackHeight)
             Sleep(0.0)
         ConvoyLoop()
 
@@ -299,6 +340,8 @@ car_manager := class(creative_device):
         Wire(Plot, Plot.GiftButton, car_action.Gift)
         Wire(Plot, Plot.BestButton, car_action.Best)
         Wire(Plot, Plot.ParkButton, car_action.NextCars)
+        for (Story -> Button : Plot.LiftButtons):
+            Button.InteractedWithEvent.Subscribe(car_lift_press{Game := Self, Plot := Plot, Story := Story}.OnPressed)
         for (Bay -> Button : Plot.GarageButtons):
             Button.InteractedWithEvent.Subscribe(car_bay_press{Game := Self, Plot := Plot, Bay := Bay}.OnPressed)
         if (Plot.GarageButtons.Length <> GaragePrices.Length or Plot.GarageSigns.Length <> GaragePrices.Length):
@@ -357,6 +400,7 @@ car_manager := class(creative_device):
             PhoneClosed(Me)
             CarryLoop(Me)
             HoldPhone(Me)
+            ReplayLoop(Me)
 
     # Keine Lebensanzeige (niemand kann Schaden nehmen) und nur zwei Slots: Handy und leer (blosse Haende)
     CleanHud(Player:player):void =
@@ -371,15 +415,30 @@ car_manager := class(creative_device):
 
     # Das Handy im Slot. Etwas anderes kann dort nicht liegen.
     FindPhone(Player:player)<transacts><decides>:item_component =
-        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), Item := Thing.GetComponent[item_component]):
+        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), Item := Thing.GetComponent[item_component], not hands_item[Item]):
             Item
         Found[0]
+
+    FindHands(Player:player)<transacts><decides>:hands_item =
+        Found := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component), Thing : Bar.GetItems(), Item := Thing.GetComponent[hands_item]):
+            Item
+        Found[0]
+
+    # Ein leerer Slot laesst sich nicht auswaehlen. Deshalb liegt im zweiten ein Gegenstand ohne Modell.
+    GiveHands(Player:player):void =
+        if (not FindHands[Player]):
+            Bars := for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
+                Bar
+            if (Bar := Bars[0]):
+                Thing := entity{}
+                Thing.AddComponents(array{hands_item{Entity := Thing}})
+                Bar.AddItem(Thing)
 
     # Spitzhacken-Taste: Handy wegstecken (blosse Haende) oder wieder herausholen. Ohne Handy im Slot oeffnet sie das Menue direkt.
     OnHandKey(Agent:agent):void =
         if (Player := player[Agent], Item := FindPhone[Player]):
             if (Item.IsEquipped[]):
-                Item.Unequip()
+                if (Hands := FindHands[Player]) then Hands.Equip() else Item.Unequip()
                 if (Me := People[Player], Me.Phone.IsOpen()?):
                     Me.Phone.Close()
             else:
@@ -392,8 +451,21 @@ car_manager := class(creative_device):
         loop:
             if (not Me.Carry?, not Me.Racing?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
                 TwoSlots(Me.Player)
-                PhoneGranter.GrantItem(Me.Player)
+                # Nur wenn es wirklich fehlt: das Geraet nimmt es sonst alle 2 s wieder in die Hand.
+                if (not FindPhone[Me.Player]):
+                    PhoneGranter.GrantItem(Me.Player)
+                else:
+                    GiveHands(Me.Player)
             Sleep(2.0)
+
+    # Der Vorspann laeuft neben dem Handy, sonst gingen dort solange alle Knoepfe verloren.
+    ReplayLoop(Me:car_player)<suspends>:void =
+        loop:
+            Me.Replay.Await()
+            if (not Me.Racing?):
+                PlayIntro(Me)
+                Refresh(Me)
+            Sleep(0.0)
 
     # ------------------------------------------------------------------ Vorspann
 
@@ -540,6 +612,11 @@ car_manager := class(creative_device):
             set Me.DailyDay = Old.DailyDay
             set Me.DailyStreak = Old.DailyStreak
             set Me.RaceWins = Old.RaceWins
+            set Me.AdPicks = array{Old.AdPicks[0] or -1, Old.AdPicks[1] or -1}
+            set Me.MagnetBuys = Old.MagnetBuys
+            set Me.SpeedBuys = Old.SpeedBuys
+            set Me.SinceFinal = Old.SinceFinal
+            set Me.ParkFloors = Limit(Old.ParkFloors, ParkPrices.Length)
             for (Key : Old.Pending):
                 AddCar(Me, Key)
             Recalculate(Me)
@@ -583,6 +660,11 @@ car_manager := class(creative_device):
             DailyDay := Me.DailyDay
             DailyStreak := Me.DailyStreak
             RaceWins := Me.RaceWins
+            AdPicks := Me.AdPicks
+            MagnetBuys := Me.MagnetBuys
+            SpeedBuys := Me.SpeedBuys
+            ParkFloors := Me.ParkFloors
+            SinceFinal := Me.SinceFinal
         if (StoreCarSave[Me.Player, New]) {}
 
     # Nach der Meldung ueber das Offline-Geld, damit beide zu lesen sind.
@@ -590,19 +672,40 @@ car_manager := class(creative_device):
         Sleep(6.0)
         Welcome(Me)
 
-    # Taegliche Belohnung. Ein verpasster Tag setzt die Reihe nicht zurueck.
+    # ------------------------------------------------------------------ Kalender: zehn Tage, danach von vorn
+
+    Today()<transacts>:int = Floor[GetSecondsSinceEpoch() / 86400.0] or 0
+
+    DailyReady(Me:car_player)<decides><transacts>:void = Today() > Me.DailyDay
+
+    # Welcher Tag des Kalenders als Naechstes dran ist, 1 bis 10
+    DailyNext(Me:car_player)<transacts>:int = (Mod[Me.DailyStreak, DailyDays] or 0) + 1
+
+    DailyCash(Me:car_player, Day:int)<transacts>:float = Max(500.0, Me.Income * 60.0 * (4.0 + 1.0 * Day))
+
+    # Nur ein Hinweis, abgeholt wird im Handy unter REWARDS.
     Welcome(Me:car_player):void =
-        Today := Floor[GetSecondsSinceEpoch() / 86400.0] or 0
-        if (Today > Me.DailyDay):
-            set Me.DailyDay = Today
+        if (DailyReady[Me]):
+            Me.Hud.Banner("DAILY REWARD", "Day {DailyNext(Me)} is ready! Open your phone and tap REWARDS", Gold, 7.0)
+
+    # Ein verpasster Tag setzt die Reihe nicht zurueck.
+    TakeDaily(Me:car_player):void =
+        if (DailyReady[Me]):
+            Day := DailyNext(Me)
+            Reward := DailyCash(Me, Day)
+            set Me.DailyDay = Today()
             set Me.DailyStreak += 1
-            Sounds.GiftFor(Me.Player)
-            Steps := 1.0 * Min(Me.DailyStreak, 10)
-            Reward := Max(500.0, Me.Income * 60.0 * (4.0 + Steps))
             set Me.Cash += Reward
+            Sounds.GiftFor(Me.Player)
             RewardText := FormatCash(Reward)
-            Me.Hud.ShowReward("+{RewardText}", "DAY {Me.DailyStreak}")
+            Me.Hud.ShowReward("+{RewardText}", "DAY {Day}")
+            if (Day = 5):
+                GiveCar(Me, 2, 0)
+            else if (Day = DailyDays):
+                GiveCar(Me, 4, 0)
             Save(Me)
+        else:
+            Deny(Me, "DAILY REWARD", "Come back tomorrow for day {DailyNext(Me)}", 2.5)
 
     # ------------------------------------------------------------------ Takt eines Spielers
 
@@ -615,6 +718,7 @@ car_manager := class(creative_device):
             set Me.Pad += Me.Income * (Now - LastTick)
             set LastTick = Now
             CheckBays(Me, Now)
+            CheckBoosts(Me, Now)
             CheckPosition(Me)
             if (Me.Auto?):
                 AutoStep(Me, Now)
@@ -668,47 +772,60 @@ car_manager := class(creative_device):
                 AddCar(Me, Key)
                 Changed(Me)
             CheckStall(Me, Here)
-            CheckBoost(Me, Here)
-            CheckCarryBoost(Me)
+            CheckSpeed(Me, Here)
 
-    # Wer neben ein geparktes Auto tritt, sieht einmal, was es ist.
+    # Der Magnet holt das Geld von der Platte, egal wo man ist. Laeuft ein Boost ab, sagt es eine Meldung.
+    CheckBoosts(Me:car_player, Now:float):void =
+        if (Me.MagnetUntil > 0.0):
+            set Me.Cash += Me.Pad
+            set Me.Pad = 0.0
+            if (Now >= Me.MagnetUntil):
+                set Me.MagnetUntil = 0.0
+                Me.Hud.Toast("MAGNET IS OVER", "Buy it again in your phone: BOOSTS", Gold, 3.0)
+        if (Me.SpeedUntil > 0.0, Now >= Me.SpeedUntil):
+            set Me.SpeedUntil = 0.0
+            Me.Hud.Toast("SPEED IS OVER", "Buy it again in your phone: BOOSTS", Gold, 3.0)
+
+    # Wer neben ein geparktes Auto tritt, sieht einmal, was es ist. Auch auf fremden Plaetzen, zum Angeben.
     CheckStall(Me:car_player, Here:vector3):void =
         var Found:int = -1
-        for (Index -> Prop : Me.Plot.ParkedCars, Me.Plot.ParkShown[Index], Near[Here, Prop, StallRange]):
-            set Found = Index
+        var FoundKey:int = -1
+        for (Number -> Plot : Plots, Plot.Owner?, DistanceXY(Here, Plot.TrackAnchor.GetTransform().Translation) < 1900.0):
+            for (Index -> Key : Plot.ParkShown, Prop := Plot.ParkedCars[Index]):
+                There := Prop.GetTransform().Translation
+                if (DistanceXY(Here, There) < StallRange, Abs(Here.Z - There.Z) < 230.0):
+                    set Found = Number * 1000 + Index
+                    set FoundKey = Key
         if (Found <> Me.AtStall):
             set Me.AtStall = Found
-            if (Key := Me.Plot.ParkShown[Found], Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Name := CarNames[Car], RarityName := RarityNames[Rarity], Value := KeyValues[Key], LevelName := MergeNames[Mod[Key, 10]]):
+            if (Key := KeyIn[FoundKey], Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Name := CarNames[Car], RarityName := RarityNames[Rarity], Value := KeyValues[Key], LevelName := MergeNames[Mod[Key, 10]]):
                 ValueText := FormatCash(Value)
-                Me.Hud.Toast("{LevelName} {Name}", "{RarityName}, parked. Would earn {ValueText}/s on the track", Gold, 2.5)
+                Mine := if (Plots[Quotient[Found, 1000]].Owner? = Me) then true else false
+                Me.Hud.Toast("{LevelName} {Name}", if (Mine?) then "{RarityName}, parked. Would earn {ValueText}/s on the track" else "{RarityName}, worth {ValueText}/s. Collect cars and show yours too!", Gold, 2.5)
 
-    # Ausserhalb des eigenen Platzes laeuft man schneller. Der Platz reicht vom Eingang bis hinter die Strecke.
-    CheckBoost(Me:car_player, Here:vector3):void =
+    KeyIn(Key:int)<decides><transacts>:int =
+        Key >= 0
+        Key
+
+    # Ausserhalb des eigenen Platzes laeuft man schneller, mit dem Boost oder ab FastRebirth ueberall.
+    # Wer ein Auto traegt, bekommt stattdessen den staerkeren Schub, der die Bremse durch das Tragen aufhebt. Nie beide zusammen.
+    CheckSpeed(Me:car_player, Here:vector3):void =
         Now := GetSimulationElapsedTime()
         Door := Me.Plot.CashPad.GetTransform().Translation
         Far := Me.Plot.TrackAnchor.GetTransform().Translation
         Middle := (Door.X + Far.X) / 2.0
         Outside := if (Abs(Here.X - Middle) > 4300.0 or Abs(Here.Y - Far.Y) > 3150.0) then true else false
-        if (Outside?):
-            if (not Me.Boosted? or Now >= Me.BoostAt):
-                set Me.Boosted = true
-                set Me.BoostAt = Now + BoostAgain
-                Boost.Activate(Me.Player)
-        else if (Me.Boosted?):
-            set Me.Boosted = false
-            Boost.Deactivate(Me.Player)
-
-    # Wer ein Auto traegt, bekommt einen Schub. Draussen wirkt schon der andere, beide zusammen waeren zu viel.
-    CheckCarryBoost(Me:car_player):void =
-        Now := GetSimulationElapsedTime()
-        if (Me.Carry?, not Me.Boosted?):
-            if (not Me.CarryFast? or Now >= Me.CarryFastAt):
-                set Me.CarryFast = true
-                set Me.CarryFastAt = Now + BoostAgain
-                CarryBoost.Activate(Me.Player)
-        else if (Me.CarryFast?):
-            set Me.CarryFast = false
-            CarryBoost.Deactivate(Me.Player)
+        Mode := if (Me.Carry?) then 2 else if (Outside? or Me.SpeedUntil > Now or Me.Rebirths >= FastRebirth) then 1 else 0
+        if (Mode <> Me.SpeedMode):
+            if (Me.SpeedMode = 1):
+                Boost.Deactivate(Me.Player)
+            else if (Me.SpeedMode = 2):
+                CarryBoost.Deactivate(Me.Player)
+            set Me.SpeedMode = Mode
+            set Me.SpeedAt = 0.0
+        if (Mode > 0, Now >= Me.SpeedAt):
+            set Me.SpeedAt = Now + BoostAgain
+            if (Mode = 1) then Boost.Activate(Me.Player) else CarryBoost.Activate(Me.Player)
 
     # Abstand flach gemessen, die Marker stehen unter dem Boden.
     Near(Here:vector3, Marker:creative_prop, Range:float)<decides><transacts>:void =
@@ -762,6 +879,19 @@ car_manager := class(creative_device):
                     garage_state.Busy => Deny(Me, "STILL UNLOADING", "Come back when the sign says READY", 2.0)
                     garage_state.Ready => OpenBay(Me, Index, Bay)
 
+    # Aufzug: ein Stockwerk hoeher, vom obersten wieder nach unten. Alle duerfen mitfahren und die Autos ansehen.
+    UseLift(Plot:car_plot, Story:int, Agent:agent):void =
+        if (Player := player[Agent], Me := People[Player], Me.Active?, Owner := Plot.Owner?, Character := Player.GetFortCharacter[]):
+            if (Owner.ParkFloors < 1):
+                Deny(Me, "NO UPPER FLOOR YET", if (Owner = Me) then "Buy a parking floor in your phone: UPGRADES" else "The owner has to build it first", 3.0)
+            else:
+                Next := if (Story >= Owner.ParkFloors) then 0 else Story + 1
+                Anchor := Plot.TrackAnchor.GetTransform()
+                Up := vector3{X := 0.0, Y := 0.0, Z := (DeckHeights[Next] or 0.0) + 30.0}
+                if (Character.TeleportTo[Anchor.Translation + Anchor.Rotation.RotateVector(LiftExit) + Up, Anchor.Rotation]):
+                    Sounds.GarageOpenFor(Player)
+                    Me.Hud.Toast(if (Next = 0) then "GROUND FLOOR" else "FLOOR {Next}", "Parking", Gold, 1.5)
+
     # ------------------------------------------------------------------ Container
 
     Luck(Me:car_player)<transacts>:float =
@@ -775,11 +905,11 @@ car_manager := class(creative_device):
         Rest := Mod[Tenths, 10] or 0
         "{Whole}.{Rest}"
 
-    # Serie * 10 + Seltenheit. MinRarity hebt schlechtere Ergebnisse an.
-    Draw(MyLuck:float, MinRarity:int)<transacts>:int =
+    # Serie * 10 + Seltenheit. MinRarity hebt schlechtere Ergebnisse an. Sonderfarben gibt es erst ab ihrem Rebirth.
+    Draw(MyLuck:float, MinRarity:int, Rebirths:int)<transacts>:int =
         var Total:float = 0.0
         var Weights:[]tuple(int, float) = array{}
-        for (Series -> SeriesWeight : SeriesWeights, SeriesPower := SeriesLuckPowers[Series], Rarity -> RarityWeight : RarityWeights, RarityPower := RarityLuckPowers[Rarity]):
+        for (Series -> SeriesWeight : SeriesWeights, SeriesPower := SeriesLuckPowers[Series], Rarity -> RarityWeight : RarityWeights, RarityPower := RarityLuckPowers[Rarity], Rebirths >= RarityRebirths[Rarity]):
             Weight := SeriesWeight * Pow(MyLuck, SeriesPower) * RarityWeight * Pow(MyLuck, RarityPower)
             set Total += Weight
             set Weights += array{(Series * 10 + Max(Rarity, MinRarity), Weight)}
@@ -821,12 +951,15 @@ car_manager := class(creative_device):
             set Me.SinceLegendary += 1
             set Me.SinceMythic += 1
             MinRarity := if (Me.SinceMythic >= PityMythic) then 4 else if (Me.SinceLegendary >= PityLegendary) then 3 else 0
-            Offer := Draw(Luck(Me), MinRarity)
+            Offer := Draw(Luck(Me), MinRarity, Me.Rebirths)
             # Der Zaehler springt nur nach der Garantie zurueck, nicht bei einem Gluecksfund davor.
-            if (Me.SinceLegendary >= PityLegendary):
-                set Me.SinceLegendary = 0
-            if (Me.SinceMythic >= PityMythic):
+            # Sind beide faellig, kommt erst Mythic. Legendary bleibt faellig und kommt beim naechsten Zug.
+            if (MinRarity = 4):
                 set Me.SinceMythic = 0
+            else if (MinRarity = 3):
+                set Me.SinceLegendary = 0
+            set Me.OfferSure = if (MinRarity > 0) then true else false
+            set Me.OfferAt = Now
             set Me.Offer = option{Offer}
             ShowOffer(Me)
 
@@ -859,8 +992,11 @@ car_manager := class(creative_device):
             else if (Index := FreeBay[Me], Bay := Me.Bays[Index], Series := Quotient[Offer, 10], Rarity := Mod[Offer, 10], Choices := SeriesCars[Series], Choices.Length > 0, Car := Choices[GetRandomInt(0, Choices.Length - 1)], Seconds := ContainerTimers[Series][Rarity]):
                 set Me.Cash -= Price
                 set Me.Offer = false
+                # Ausserhalb von FinalDrop, sonst wird das Zaehlen beim Scheitern zurueckgenommen
+                if (Me.Rebirths >= FinalRebirth, not HasFinal[Me]):
+                    set Me.SinceFinal += 1
                 # Das Auto steht schon beim Kauf fest und wird gespeichert.
-                set Bay.Key = Car * 100 + Rarity * 10
+                set Bay.Key = if (FinalDrop[Me]) then FinalKey else Car * 100 + Rarity * 10
                 Shorter := if (FastTest?) then 0.1 else 1.0
                 set Bay.EndsAt = GetSimulationElapsedTime() + Seconds * Shorter
                 set Bay.State = garage_state.Busy
@@ -874,6 +1010,19 @@ car_manager := class(creative_device):
                 Deny(Me, "NO FREE GARAGE", "Open a finished garage or buy another one", 2.5)
         else:
             Deny(Me, "NO CONTAINER", "Pull the lever first", 2.0)
+
+    # Der letzte Wagen: nach dem letzten Rebirth in irgendeinem gekauften Container, je Spieler nur einmal.
+    FinalDrop(Me:car_player)<decides><transacts>:void =
+        Me.Rebirths >= FinalRebirth
+        not HasFinal[Me]
+        Me.SinceFinal >= FinalPity or GetRandomFloat(0.0, 1.0) < FinalChance
+        set Me.SinceFinal = 0
+
+    # Schon gefunden, in der Hand oder noch in einer Garage
+    HasFinal(Me:car_player)<decides><transacts>:void =
+        Waiting := for (Bay : Me.Bays, Bay.State <> garage_state.Empty, Bay.Key = FinalKey):
+            Bay
+        Me.Found[Quotient[FinalKey, 10]] or Me.Carry? = FinalKey or Waiting.Length > 0
 
     # Der Container faehrt sichtbar vom Laster in die Garage.
     SendBox(Me:car_player, Index:int, Offer:int)<suspends>:void =
@@ -911,6 +1060,9 @@ car_manager := class(creative_device):
             Title := if (IsNew?) then "NEW! {Name}" else Name
             ValueText := FormatCash(Value)
             Me.Hud.ShowCar(Car, Rarity, IsNew, "{ValueText}/s")
+            if (Key = FinalKey):
+                Me.Hud.Banner("THE {Name}!", "From a rusty garage to the greatest car of all. You finished the story!", Gold, 12.0)
+                ToastAll("THE LAST CAR IS OUT", "Someone just unpacked the {Name}!", Gold, 6.0)
 
     # ------------------------------------------------------------------ Autos
 
@@ -937,9 +1089,26 @@ car_manager := class(creative_device):
         var Now:[int]int = map{}
         # Zuerst die Werbeplaetze: immer die besten Autos, aber hoechstens die Haelfte, damit am Anfang auch eins faehrt.
         Room := Min(Me.Plot.AdCars.Length, Quotient[TotalCars(Me), 2] or 0)
+        # Wunschautos zuerst, solange es sie noch gibt. Den Rest fuellt das beste freie Auto.
+        var Picks:[]int = array{}
+        for (Index := 0..Room - 1):
+            Pick := Me.AdPicks[Index] or -1
+            Before := for (Old : Picks, Old = Pick):
+                Old
+            set Picks += array{if ((Me.Counts[Pick] or 0) > Before.Length) then Pick else -1}
+        var Rest:[]int = array{}
+        for (Key : KeysByValue, Rest.Length < Room, Count := Me.Counts[Key]):
+            Taken := for (Old : Picks, Old = Key):
+                Old
+            for (Number := 1..Min(Count - Taken.Length, Room - Rest.Length)):
+                set Rest += array{Key}
         var Ads:[]int = array{}
-        for (Key : KeysByValue, Ads.Length < Room, Count := Me.Counts[Key]):
-            for (Number := 1..Min(Count, Room - Ads.Length)):
+        var Next:int = 0
+        for (Pick : Picks):
+            if (Pick >= 0):
+                set Ads += array{Pick}
+            else if (Key := Rest[Next]):
+                set Next += 1
                 set Ads += array{Key}
         set Me.AdKeys = Ads
         for (Key : KeysByValue, Left > 0, Old := Me.Driving[Key], Old > 0, Owned := Me.Counts[Key], Count := Owned - AdCount(Me, Key)):
@@ -979,9 +1148,15 @@ car_manager := class(creative_device):
         MoreText := FormatCash(Max(0.0, Me.Income - Before))
         Me.Hud.Toast("BEST CARS ON TRACK", if (Me.Income > Before) then "+{MoreText}/s" else "Your best cars are already driving", Good, 3.0)
 
+    # So viele Autos passen auf den Parkplatz mit den gekauften Decks.
+    ParkRoom(Me:car_player)<transacts>:int =
+        All := Max(1, Me.Plot.ParkedCars.Length)
+        Decks := Me.Plot.ParkDecks.Length
+        if (Decks > 0, Each := Quotient[All, Decks + 1], Each > 0) then Min(All, Each * (1 + Me.ParkFloors)) else All
+
     # So viele Seiten hat der Parkplatz, mindestens eine.
     ParkPages(Me:car_player)<transacts>:int =
-        Size := Max(1, Me.Plot.ParkedCars.Length)
+        Size := ParkRoom(Me)
         Max(1, Quotient[Max(0, TotalCars(Me) - Me.OnTrack - Me.AdKeys.Length) + Size - 1, Size] or 1)
 
     # Die naechsten geparkten Autos in die Buchten stellen, nach der letzten Seite wieder die besten.
@@ -1019,7 +1194,7 @@ car_manager := class(creative_device):
             Deny(Me, "LOCKED", "Merging starts after your first rebirth", 2.5)
         else:
             var Merged:int = 0
-            for (Car -> Name : CarNames, Rarity -> RarityName : RarityNames, Level := 0..MergeFactors.Length - 2):
+            for (Car -> Name : CarNames, Car < NormalCars, Rarity -> RarityName : RarityNames, Level := 0..MergeFactors.Length - 2):
                 Key := Car * 100 + Rarity * 10 + Level
                 Count := Me.Counts[Key] or 0
                 Groups := Quotient[Count, MergeNeeded] or 0
@@ -1065,6 +1240,7 @@ car_manager := class(creative_device):
                 phone_action.BuyGarage => BuyGarage(Me)
                 phone_action.DoRebirth => DoRebirth(Me)
                 phone_action.ClaimGift => TakeGift(Me)
+                phone_action.ClaimDaily => TakeDaily(Me)
                 phone_action.ToggleAuto => ToggleAuto(Me)
                 phone_action.RaceBot =>
                     Me.Phone.Close()
@@ -1075,9 +1251,15 @@ car_manager := class(creative_device):
                 phone_action.ToggleMusic => ToggleMusic(Me)
                 phone_action.ReplayIntro =>
                     Me.Phone.Close()
-                    if (not Me.Racing?):
-                        PlayIntro(Me)
-                        Refresh(Me)
+                    Me.Replay.Signal()
+                phone_action.BuyParking => BuyParking(Me)
+                phone_action.BuyLuckBoost => BuyLuck(Me)
+                phone_action.BuyMagnet => BuyMagnet(Me)
+                phone_action.BuySpeed => BuySpeed(Me)
+                phone_action.FrontOne => PickFront(Me, 0, Me.Phone.Picked)
+                phone_action.FrontTwo => PickFront(Me, 1, Me.Phone.Picked)
+                phone_action.SellOne => SellCars(Me, Me.Phone.Picked, false)
+                phone_action.SellKind => SellCars(Me, Me.Phone.Picked, true)
             if (Me.Phone.IsOpen()?):
                 Me.Phone.Refresh(PhoneState(Me))
 
@@ -1119,15 +1301,24 @@ car_manager := class(creative_device):
         Affordable := if (Price := Prices[Level + 1], Me.Cash >= Price, Me.Rebirths >= (Needed[Level + 1] or 0)) then true else false
         phone_upgrade{Level := "{Shown}", Effect := Effect, Price := UpgradeText(Me, Level, Prices, Needed), CanBuy := Affordable}
 
+    PhoneBoost(Me:car_player, Left:float, Effect:string, Price:float, Forever:logic):phone_upgrade =
+        Ready := if (Forever? or Left > 0.0 or Me.Cash < Price) then false else true
+        phone_upgrade{Level := if (Left > 0.0, not Forever?) then "{FormatTime(Left)} LEFT" else "", Effect := Effect, Price := if (Forever?) then "ACTIVE" else FormatCash(Price), CanBuy := Ready}
+
+    FrontText(Me:car_player, Key:int)<transacts>:string =
+        First := if (Me.AdPicks[0] = Key) then true else false
+        Second := if (Me.AdPicks[1] = Key) then true else false
+        if (First?, Second?) then "1 + 2" else if (First?) then "1" else if (Second?) then "2" else ""
+
     PhoneState(Me:car_player):phone_state =
         Now := GetSimulationElapsedTime()
         var Cars:[]phone_car = array{}
         for (Key : KeysByValue, Count := Me.Counts[Key], Count > 0, Value := KeyValues[Key], Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Level := Mod[Key, 10]):
             ValueText := FormatCash(Value)
-            set Cars += array{phone_car{Car := Car, Rarity := Rarity, Level := Level, Count := Count, Driving := (Me.Driving[Key] or 0) + AdCount(Me, Key), Income := "{ValueText}/s"}}
+            set Cars += array{phone_car{Key := Key, Worth := Value * 30.0, Front := FrontText(Me, Key), Car := Car, Rarity := Rarity, Level := Level, Count := Count, Driving := (Me.Driving[Key] or 0) + AdCount(Me, Key), Income := "{ValueText}/s"}}
         var Counts:[]int = array{}
         var Best:[]int = array{}
-        for (Car -> Name : CarNames, Rarity -> RarityName : RarityNames):
+        for (Car -> Name : CarNames, Car < NormalCars, Rarity -> RarityName : RarityNames):
             var Sum:int = 0
             var Highest:int = if (Me.Found[Car * 10 + Rarity]) then 0 else -1
             for (Level -> Factor : MergeFactors, Count := Me.Counts[Car * 100 + Rarity * 10 + Level], Count > 0):
@@ -1157,14 +1348,23 @@ car_manager := class(creative_device):
             Counts := Counts
             Upgrades := array:
                 PhoneUpgrade(Me, Me.Truck, Me.Truck + 1, "LUCK x{LuckNow} > x{LuckNext}", TruckPrices, TruckRebirths)
-                PhoneUpgrade(Me, Me.Track, Me.Track + 1, "{Slots} > {NextSlots} CARS", TrackPrices, TrackRebirths)
+                PhoneUpgrade(Me, Me.Track, Me.Track + 1, "{Slots} > {NextSlots} CARS, NEW LOOK", TrackPrices, TrackRebirths)
                 PhoneUpgrade(Me, Me.Seats, Me.Seats, "+5% CASH", SeatPrices, array{})
                 PhoneUpgrade(Me, Me.Garages, Me.Garages + 1, "ONE MORE CONTAINER", GaragePrices, GarageRebirths)
+                PhoneUpgrade(Me, Me.ParkFloors, Me.ParkFloors, "+12 SPACES AND A LIFT", ParkPrices, ParkRebirths)
+            Boosts := array:
+                PhoneBoost(Me, Me.LuckUntil - Now, "BETTER CONTAINERS FOR {FormatTime(LuckTime(Me))}", LuckPrice(Me), false)
+                PhoneBoost(Me, Me.MagnetUntil - Now, "CASH COMES TO YOU FOR {FormatTime(BoostTime(Me))}", MagnetPrice(Me), false)
+                PhoneBoost(Me, Me.SpeedUntil - Now, if (Me.Rebirths >= FastRebirth) then "YOU ARE FAST FOREVER" else "RUN FASTER FOR {FormatTime(BoostTime(Me))}", SpeedPrice(Me), if (Me.Rebirths >= FastRebirth) then true else false)
             RebirthNumber := Me.Rebirths + 1
             RebirthPrice := if (NextPrice > 0.0) then FormatCash(NextPrice) else ""
             RebirthShare := if (NextPrice > 0.0) then Max(0.0, Min(1.0, Me.Cash / NextPrice)) else 1.0
-            RebirthLines := array{"Only your cash is reset", "Cars and upgrades stay", "+25% cash and luck forever"}
-            Streak := Me.DailyStreak
+            RebirthLines := array{"Only your cash is reset", "Cars and upgrades stay", if (NewColor(Me.Rebirths + 1) = "") then "+25% cash and luck forever" else "+25% cash and luck, unlocks {NewColor(Me.Rebirths + 1)} cars"}
+            DayPrizes := for (Day := 1..DailyDays):
+                FormatCash(DailyCash(Me, Day))
+            DayDone := if (DailyReady[Me]) then Mod[Me.DailyStreak, DailyDays] or 0 else if (Me.DailyStreak > 0) then (Mod[Me.DailyStreak - 1, DailyDays] or 0) + 1 else 0
+            DayReady := if (DailyReady[Me]) then true else false
+            Won := if (Me.Found[Quotient[FinalKey, 10]]) then true else false
             GiftText := if (GiftLeft > 0.0) then FormatTime(GiftLeft) else "READY"
             GiftReady := if (GiftLeft > 0.0) then false else true
             Auto := Me.Auto
@@ -1178,10 +1378,11 @@ car_manager := class(creative_device):
         MyLuck := Luck(Me)
         var Total:float = 0.0
         var SeriesSums:[]float = array{}
-        var RaritySums:[]float = array{0.0, 0.0, 0.0, 0.0, 0.0}
+        var RaritySums:[]float = for (Weight : RarityWeights):
+            0.0
         for (Series -> SeriesWeight : SeriesWeights, SeriesPower := SeriesLuckPowers[Series]):
             var Sum:float = 0.0
-            for (Rarity -> RarityWeight : RarityWeights, RarityPower := RarityLuckPowers[Rarity], Old := RaritySums[Rarity]):
+            for (Rarity -> RarityWeight : RarityWeights, RarityPower := RarityLuckPowers[Rarity], Me.Rebirths >= RarityRebirths[Rarity], Old := RaritySums[Rarity]):
                 Weight := SeriesWeight * Pow(MyLuck, SeriesPower) * RarityWeight * Pow(MyLuck, RarityPower)
                 set Sum += Weight
                 if (set RaritySums[Rarity] = Old + Weight) {}
@@ -1189,9 +1390,10 @@ car_manager := class(creative_device):
             set Total += Sum
         SeriesLines := for (Series -> Sum : SeriesSums, Name := SeriesNames[Series]):
             "{Name}  {Percent(Sum / Total)}"
-        RarityLines := for (Rarity -> Sum : RaritySums, Name := RarityNames[Rarity]):
-            "{Name}  {Percent(Sum / Total)}"
-        SeriesLines + RarityLines
+        RarityLines := for (Rarity -> Sum : RaritySums, Name := RarityNames[Rarity], Needed := RarityRebirths[Rarity]):
+            if (Me.Rebirths < Needed) then "{Name}  REBIRTH {Needed}" else "{Name}  {Percent(Sum / Total)}"
+        FinalLine := if (Me.Rebirths < FinalRebirth) then "LAST CAR  REBIRTH {FinalRebirth}" else if (HasFinal[Me]) then "LAST CAR  FOUND" else "LAST CAR  {Percent(FinalChance)}"
+        SeriesLines + RarityLines + array{FinalLine}
 
     Percent(Share:float)<transacts>:string =
         Tenths := Round[Share * 1000.0] or 0
@@ -1214,8 +1416,9 @@ car_manager := class(creative_device):
         MoneyText := FormatCash(Money)
         if (Sold = 0):
             Deny(Me, "NOTHING PARKED", "All your cars are on the track", 2.5)
-        else if (Now > Me.SellUntil):
+        else if (Now > Me.SellUntil or Me.SellKey <> -2):
             set Me.SellUntil = Now + 5.0
+            set Me.SellKey = -2
             Me.Hud.Toast("SELL {Sold} PARKED CARS?", if (Me.BetterParked?) then "Careful: a parked car is better than one on the track. Press again for {MoneyText}" else "Press again to get {MoneyText}", Gold, 5.0)
         else:
             set Me.SellUntil = 0.0
@@ -1224,6 +1427,52 @@ car_manager := class(creative_device):
             Me.Hud.Toast("SOLD", "+{MoneyText}", Good, 3.0)
             Changed(Me)
             Me.Phone.Refresh(PhoneState(Me))
+
+    # Stellt ein Auto nach vorne. Nochmal druecken: wieder automatisch das beste.
+    PickFront(Me:car_player, Place:int, Key:int):void =
+        Room := Min(Me.Plot.AdCars.Length, Quotient[TotalCars(Me), 2] or 0)
+        Name := CarNames[Quotient[Key, 100]] or "Your car"
+        Others := for (Index -> Pick : Me.AdPicks, Index <> Place, Pick = Key):
+            Pick
+        if (Me.AdPicks[Place] = Key):
+            if (set Me.AdPicks[Place] = -1) {}
+            Me.Hud.Toast("FRONT {Place + 1}", "Shows your best car again", Gold, 2.5)
+            Changed(Me)
+        else if (Place >= Room):
+            Deny(Me, "NOT YET", "You need {2 * (Place + 1)} cars for this place", 3.0)
+        else if ((Me.Counts[Key] or 0) <= Others.Length):
+            Deny(Me, "ALREADY IN FRONT", "You own only one of this car", 2.5)
+        else if (set Me.AdPicks[Place] = Key):
+            Sounds.UpgradeFor(Me.Player)
+            Me.Hud.Toast("FRONT {Place + 1}", "{Name} is now in front of your plot", Good, 3.0)
+            Changed(Me)
+
+    # Verkauft eins oder alle dieser Art. Geparkte gehen zuerst, das ergibt sich aus Recalculate.
+    # Wertvolle, letzte und alle auf einmal: erst der zweite Druck innerhalb von 5 s.
+    SellCars(Me:car_player, Key:int, All:logic):void =
+        Now := GetSimulationElapsedTime()
+        if (Count := Me.Counts[Key], Count > 0, Value := KeyValues[Key], Name := CarNames[Quotient[Key, 100]], Rarity := Quotient[Mod[Key, 100], 10], Level := Mod[Key, 10]):
+            Number := if (All?) then Count else 1
+            Money := Value * 30.0 * Number
+            MoneyText := FormatCash(Money)
+            Careful := if (All? or Count = 1 or Rarity >= 3 or Level > 0) then true else false
+            Again := if (Me.SellKey = Key, Me.SellAll = All, Now <= Me.SellUntil) then true else false
+            if (Key = FinalKey):
+                Deny(Me, "NOT FOR SALE", "There is only one of this car", 3.0)
+            else if (TotalCars(Me) <= Number):
+                Deny(Me, "KEEP ONE CAR", "You need at least one car to earn cash", 3.0)
+            else if (Careful?, not Again?):
+                set Me.SellKey = Key
+                set Me.SellAll = All
+                set Me.SellUntil = Now + 5.0
+                Me.Hud.Toast("SELL {Number} x {Name}?", "Press again to get {MoneyText}", Gold, 5.0)
+            else if (set Me.Counts[Key] = Count - Number):
+                set Me.SellKey = -1
+                set Me.SellUntil = 0.0
+                set Me.Cash += Money
+                Sounds.CashFor(Me.Player)
+                Me.Hud.Toast("SOLD", "+{MoneyText}", Good, 2.5)
+                Changed(Me)
 
     ShowAlbum(Me:car_player):void =
         Me.Phone.OpenAt(phone_page.Collection, PhoneState(Me))
@@ -1282,6 +1531,26 @@ car_manager := class(creative_device):
             Me.Hud.Toast("MORE FANS", "+5% cash from every car", Good, 3.0)
             Changed(Me)
 
+    BuyParking(Me:car_player):void =
+        Paid := PayUpgrade(Me, Me.ParkFloors, ParkPrices, ParkRebirths)
+        if (Paid?):
+            set Me.ParkFloors += 1
+            set Me.AtStall = -1
+            Sounds.UpgradeFor(Me.Player)
+            Me.Hud.Toast("PARKING FLOOR {Me.ParkFloors}", "12 more spaces. Take the lift at the end of the parking lot", Good, 4.0)
+            Changed(Me)
+
+    # Name der Sonderfarbe, die es ab diesem Rebirth gibt
+    NewColor(Rebirth:int)<transacts>:string =
+        var Found:string = ""
+        for (Rarity -> Needed : RarityRebirths, Needed = Rebirth, Needed > 0, Name := RarityNames[Rarity]):
+            set Found = Name
+        Found
+
+    RebirthNews(Rebirth:int)<transacts>:string =
+        Color := NewColor(Rebirth)
+        if (Rebirth >= FinalRebirth) then "{Color} cars and the LAST CAR are in the containers now" else if (Color = "") then "More cash and luck forever, new upgrades unlocked" else "{Color} cars are in the containers now, more cash and luck"
+
     # Setzt nur das Geld zurueck. Autos und Ausbau bleiben.
     DoRebirth(Me:car_player):void =
         if (Price := RebirthPrices[Me.Rebirths]):
@@ -1290,7 +1559,9 @@ car_manager := class(creative_device):
                 Sounds.RebirthFor(Me.Player)
                 set Me.Cash = StartCash
                 set Me.Pad = 0.0
-                Me.Hud.Toast("REBIRTH {Me.Rebirths}", "More cash and luck forever, new upgrades unlocked", Gold, 5.0)
+                set Me.MagnetBuys = 0
+                set Me.SpeedBuys = 0
+                Me.Hud.Toast("REBIRTH {Me.Rebirths}", RebirthNews(Me.Rebirths), Gold, 5.0)
                 Changed(Me)
             else:
                 Missing := FormatCash(Price - Me.Cash)
@@ -1300,6 +1571,48 @@ car_manager := class(creative_device):
 
     LuckPrice(Me:car_player)<transacts>:float = Max(500.0, Me.Income * 120.0)
 
+    # Jeder Rebirth macht die Boosts laenger.
+    LuckTime(Me:car_player)<transacts>:float = LuckSeconds + 60.0 * Me.Rebirths
+    BoostTime(Me:car_player)<transacts>:float = 180.0 + 30.0 * Me.Rebirths
+
+    # Mit jedem Kauf 25 % teurer, hoechstens das Fuenffache. Ein Rebirth setzt den Preis zurueck.
+    BoostPrice(Me:car_player, Buys:int)<transacts>:float = Max(500.0, Me.Income * 30.0) * (1.0 + 0.25 * Min(Buys, 16))
+    MagnetPrice(Me:car_player)<transacts>:float = BoostPrice(Me, Me.MagnetBuys)
+    SpeedPrice(Me:car_player)<transacts>:float = BoostPrice(Me, Me.SpeedBuys)
+
+    PayBoost(Me:car_player, Title:string, Left:float, Price:float):logic =
+        if (Left > 0.0):
+            Me.Hud.Toast("{Title} IS ACTIVE", "{FormatTime(Left)} left", Gold, 2.5)
+            false
+        else if (Me.Cash < Price):
+            Missing := FormatCash(Price - Me.Cash)
+            Deny(Me, "NOT ENOUGH CASH", "You need {Missing} more", 2.5)
+            false
+        else:
+            set Me.Cash -= Price
+            Sounds.UpgradeFor(Me.Player)
+            Me.Hud.Toast(Title, "Active for {FormatTime(BoostTime(Me))}", Good, 3.0)
+            true
+
+    BuyMagnet(Me:car_player):void =
+        Now := GetSimulationElapsedTime()
+        Paid := PayBoost(Me, "CASH MAGNET", Me.MagnetUntil - Now, MagnetPrice(Me))
+        if (Paid?):
+            set Me.MagnetBuys += 1
+            set Me.MagnetUntil = Now + BoostTime(Me)
+            Save(Me)
+
+    BuySpeed(Me:car_player):void =
+        Now := GetSimulationElapsedTime()
+        if (Me.Rebirths >= FastRebirth):
+            Me.Hud.Toast("SPEED", "You are fast forever", Gold, 2.5)
+        else:
+            Paid := PayBoost(Me, "SPEED BOOST", Me.SpeedUntil - Now, SpeedPrice(Me))
+            if (Paid?):
+                set Me.SpeedBuys += 1
+                set Me.SpeedUntil = Now + BoostTime(Me)
+                Save(Me)
+
     BuyLuck(Me:car_player):void =
         Now := GetSimulationElapsedTime()
         Price := LuckPrice(Me)
@@ -1308,17 +1621,17 @@ car_manager := class(creative_device):
             Me.Hud.Toast("LUCK x2 IS ACTIVE", "{TimeText} left", Gold, 2.5)
         else if (Me.Cash < Price):
             PriceText := FormatCash(Price)
-            Deny(Me, "LUCK x2", "5 minutes for {PriceText}", 2.5)
+            Deny(Me, "LUCK x2", "{FormatTime(LuckTime(Me))} minutes for {PriceText}", 2.5)
         else:
             set Me.Cash -= Price
-            set Me.LuckUntil = Now + LuckSeconds
+            set Me.LuckUntil = Now + LuckTime(Me)
             Sounds.UpgradeFor(Me.Player)
-            Me.Hud.Toast("LUCK x2", "For the next 5 minutes", Good, 3.0)
+            Me.Hud.Toast("LUCK x2", "For the next {FormatTime(LuckTime(Me))} minutes", Good, 3.0)
 
     TakeGift(Me:car_player):void =
         Now := GetSecondsSinceEpoch()
         if (Now >= Me.GiftAt):
-            Reward := Max(500.0, Me.Income * 120.0)
+            Reward := Max(500.0, Me.Income * (120.0 + 30.0 * Me.Rebirths))
             set Me.Cash += Reward
             set Me.GiftAt = Now + GiftSeconds
             Sounds.GiftFor(Me.Player)
@@ -1332,6 +1645,12 @@ car_manager := class(creative_device):
     # ------------------------------------------------------------------ Automatik
 
     ToggleAuto(Me:car_player):void =
+        Now := GetSimulationElapsedTime()
+        # Ein Druck darf nicht gleich wieder ausschalten.
+        if (Now - Me.AutoSwitched < 0.4):
+            return
+        set Me.AutoSwitched = Now
+        set Me.AutoNote = ""
         if (Me.Auto?):
             set Me.Auto = false
             SetAutoFace(Me.Plot, sign_kind.AutoOff)
@@ -1339,9 +1658,13 @@ car_manager := class(creative_device):
         else:
             set Me.Auto = true
             set Me.AutoHold = 0.0
+            set Me.NextPull = 0.0
             SetAutoFace(Me.Plot, sign_kind.AutoOn)
             Line := if (Me.Rebirths >= 1) then "Pulls, buys, opens and parks for you" else "Pulls and buys. You open the garages"
             Me.Hud.Toast("AUTO PULL ON", Line, Good, 3.0)
+            # Sofort loslegen und hoeren lassen, sonst wirkt der erste Druck wie kaputt.
+            Sounds.LeverFor(Me.Player)
+            AutoStep(Me, Now)
 
     # Bis zum ersten Rebirth nur ziehen und kaufen, danach auch oeffnen und einreihen.
     AutoStep(Me:car_player, Now:float):void =
@@ -1358,10 +1681,22 @@ car_manager := class(creative_device):
             return
         if (Offer := Me.Offer?, Price := OfferPrice[Offer], Best := BestValue[Offer]):
             Useful := if (Best > Me.LowestValue or Me.Rebirths >= MergeRebirth) then true else false
-            if (not Useful? or Price > Max(5000.0, Me.Income * 120.0)):
+            TooMuch := if (not Me.OfferSure?, Price > Max(5000.0, Me.Income * 120.0)) then true else false
+            # So lange lohnt sich Warten auf das Geld, bei einem garantierten Container laenger.
+            Rest := Me.OfferAt + (if (Me.OfferSure?) then 60.0 else 15.0) - Now
+            set Me.AutoNote = ""
+            if (not Useful? or TooMuch?):
                 Pull(Me)
-            else if (Me.Cash >= Price, FreeBay[Me]):
-                Buy(Me)
+            else if (Me.Cash >= Price):
+                if (FreeBay[Me]):
+                    Buy(Me)
+                else:
+                    set Me.AutoNote = "Auto Pull waits for a free garage"
+            else if (Rest > 0.0, Me.Cash + Me.Pad + Me.Income * Rest >= Price):
+                set Me.AutoNote = if (Me.Cash + Me.Pad >= Price) then "Auto Pull needs your cash: collect it" else "Auto Pull saves up for this container"
+            else:
+                # Zu teuer: weiterziehen statt stehen bleiben.
+                Pull(Me)
         else:
             Pull(Me)
 
@@ -1386,6 +1721,8 @@ car_manager := class(creative_device):
             "GOLDEN CONVOY! Run to the middle and pull"
         else if (ReadyBays.Length > 0):
             "Open your garage"
+        else if (Me.Auto?, Me.AutoNote <> ""):
+            Me.AutoNote
         else if (Price := RebirthPrices[Me.Rebirths], Me.Cash >= Price):
             "You can do a rebirth"
         else if (Me.BetterParked?):
@@ -1426,53 +1763,56 @@ car_manager := class(creative_device):
             if (Index < Me.Seats) then Prop.Show() else Prop.Hide()
         for (Index -> Prop : Plot.GarageLocks):
             if (Index > Me.Garages) then Prop.Show() else Prop.Hide()
+        for (Index -> Prop : Plot.TrackDecor):
+            if (Index < Me.Track) then Prop.Show() else Prop.Hide()
+        for (Index -> Prop : Plot.ParkDecks):
+            if (Index < Me.ParkFloors) then Prop.Show() else Prop.Hide()
+        if (Me.ParkFloors > 0) then Plot.LiftProp.Show() else Plot.LiftProp.Hide()
+        for (Story -> Button : Plot.LiftButtons):
+            if (Story <= Me.ParkFloors) then Button.Enable() else Button.Disable()
         ShowTrackCars(Me)
         ShowOffer(Me)
 
     # Die wertvollsten Autos sind zu sehen, jedes mit eigenem Modell und Lack. Es zaehlen immer alle auf der Strecke.
     ShowTrackCars(Me:car_player):void =
         Plot := Me.Plot
-        var Left:int = Min(Me.OnTrack, Plot.Cars.Length)
+        # Die obere Bahn gibt es ab der dritten Ausbaustufe.
+        UpPlaces := if (Me.Track >= 3) then Plot.UpCars.Length else 0
+        var Left:int = Min(Me.OnTrack, Plot.Cars.Length + UpPlaces)
         var Wanted:[]int = array{}
         for (Key : KeysByValue, Left > 0, Count := Me.Driving[Key], Count > 0):
             Used := Min(Left, Count)
             set Left -= Used
             for (Number := 1..Used):
                 set Wanted += array{Key}
-        for (Index -> Prop : Plot.Cars):
-            Old := Plot.Shown[Index] or -1
-            if (Key := Wanted[Index]):
-                if (Key <> Old):
-                    DressCar(Prop, Key)
-                    Prop.Show()
-            else:
-                Prop.Hide()
-        set Plot.Shown = Wanted
-        Size := Max(1, Plot.ParkedCars.Length)
+        Below := if (Wanted.Length > Plot.Cars.Length, First := Wanted.Slice[0, Plot.Cars.Length]) then First else Wanted
+        Above := Wanted.Slice[Below.Length] or array{}
+        ShowRow(Plot.Cars, Plot.Shown, Below, false)
+        set Plot.Shown = Below
+        ShowRow(Plot.UpCars, Plot.UpShown, Above, false)
+        set Plot.UpShown = Above
+        Size := ParkRoom(Me)
         Pages := ParkPages(Me)
         if (Me.ParkPage >= Pages):
             set Me.ParkPage = 0
         AllParked := ParkedKeys(Me, (Me.ParkPage + 1) * Size)
         Waiting := AllParked.Slice[Me.ParkPage * Size, AllParked.Length] or array{}
         Plot.ParkSign.Write(CarText("{Me.ParkPage + 1}/{Pages}"))
-        for (Index -> Prop : Plot.ParkedCars):
-            Old := Plot.ParkShown[Index] or -1
-            if (Key := Waiting[Index]):
-                if (Key <> Old):
-                    DressCar(Prop, Key)
-                    Prop.Show()
-            else:
-                Prop.Hide()
+        ShowRow(Plot.ParkedCars, Plot.ParkShown, Waiting, false)
         set Plot.ParkShown = Waiting
-        for (Index -> Prop : Plot.AdCars):
-            Old := Plot.AdShown[Index] or -1
-            if (Key := Me.AdKeys[Index]):
+        ShowRow(Plot.AdCars, Plot.AdShown, Me.AdKeys, true)
+        set Plot.AdShown = Me.AdKeys
+
+    # Nur was sich geaendert hat, bekommt ein neues Modell.
+    ShowRow(Props:[]creative_prop, Before:[]int, Wanted:[]int, Full:logic):void =
+        for (Index -> Prop : Props):
+            Old := Before[Index] or -1
+            if (Key := Wanted[Index]):
                 if (Key <> Old):
-                    DressCar(Prop, Key)
+                    DressCar(Prop, Key, Full)
                     Prop.Show()
             else:
                 Prop.Hide()
-        set Plot.AdShown = Me.AdKeys
 
     BestKey(Me:car_player)<transacts>:int =
         var Best:?int = false
@@ -1545,7 +1885,7 @@ car_manager := class(creative_device):
                     Sleep(0.0)
                 else:
                     set Visible = true
-                    DressCar(Prop, Key)
+                    DressCar(Prop, Key, false)
                     if (Prop.TeleportTo[Above]) {}
                     Prop.Show()
                     Sleep(0.0)
@@ -1591,9 +1931,8 @@ car_manager := class(creative_device):
                 if (Sign.TeleportTo[Home.Translation + Shift, Home.Rotation]) {}
 
     SetAutoFace(Plot:car_plot, Kind:sign_kind):void =
-        if (not Plot.AutoShown? = Kind):
-            set Plot.AutoShown = option{Kind}
-            SignFace(Plot.AutoFace, Kind)
+        set Plot.AutoShown = option{Kind}
+        SignFace(Plot.AutoFace, Kind)
 
     ClearPlot(Plot:car_plot):void =
         Plot.OwnerSign.Write(CarText("FREE PLOT\nNO OWNER YET"))
@@ -1616,6 +1955,12 @@ car_manager := class(creative_device):
         for (Prop : Plot.AdCars):
             Prop.Hide()
         set Plot.AdShown = array{}
+        for (Prop : Plot.UpCars + Plot.ParkDecks + Plot.TrackDecor):
+            Prop.Hide()
+        set Plot.UpShown = array{}
+        Plot.LiftProp.Hide()
+        for (Button : Plot.LiftButtons):
+            Button.Disable()
         for (Prop : Plot.GarageBoxes):
             Prop.Hide()
         for (Prop : Plot.GarageLocks):
@@ -1630,17 +1975,17 @@ car_manager := class(creative_device):
     # Jedes Auto faehrt dieselbe Runde in Dauerschleife, um gleich viele Punkte versetzt. Laeuft beim Spieler, nicht im Takt.
     # Jeder Schritt zaehlt ab dem vorigen Punkt, nicht ab dem Start (Epic: "concatenated onto the previous").
     # NOCH NICHT IM SPIEL GETESTET: auch die Bildrate mit 72 Autos nicht.
-    StartLaps(Plot:car_plot):void =
+    StartLaps(Plot:car_plot, Cars:[]creative_prop, Height:float):void =
         Count := TrackShape.Length
         if (Count >= 3, Plot.TrackAnchor.IsValid[]):
             Anchor := Plot.TrackAnchor.GetTransform()
             # Tabelle: X nach vorn, Y nach rechts vom Anker aus
             Places := for (Point : TrackShape):
-                Anchor.Translation + Anchor.Rotation.RotateVector(vector3{X := Point(0), Y := Point(1), Z := 0.0}) + vector3{X := 0.0, Y := 0.0, Z := MarkerLift}
+                Anchor.Translation + Anchor.Rotation.RotateVector(vector3{X := Point(0), Y := Point(1), Z := 0.0}) + vector3{X := 0.0, Y := 0.0, Z := MarkerLift + Height}
             var LapLength:float = 0.0
             for (Index -> Place : Places, Next := Places[Mod[Index + 1, Count]]):
                 set LapLength += Distance(Place, Next)
-            for (Number -> Car : Plot.Cars, First := Quotient[Number * Count, Plot.Cars.Length], Start := Places[First], Second := Places[Mod[First + 1, Count]]):
+            for (Number -> Car : Cars, First := Quotient[Number * Count, Cars.Length], Start := Places[First], Second := Places[Mod[First + 1, Count]]):
                 StartYaw := YawTo(Start, Second)
                 if (Car.TeleportTo[Start, MakeRotationFromYawPitchRollDegrees(StartYaw, 0.0, 0.0)]):
                     Frames := for (Step := 1..Count, From := Places[Mod[First + Step - 1, Count]], To := Places[Mod[First + Step, Count]], After := Places[Mod[First + Step + 1, Count]]):
@@ -1689,40 +2034,53 @@ car_manager := class(creative_device):
         set ConvoyOpen = true
         ShowConvoy(true)
         for (Player -> Me : People, Me.Active?):
-            Me.Hud.Banner("GOLDEN CONVOY!", "Run to the middle and pull together. Everybody who helps gets a car!", Gold, 8.0)
-        for (Player -> Me : People, Me.Active?):
-            Sounds.ConvoyHornFor(Player)
-        EndsAt := GetSimulationElapsedTime() + ConvoySeconds
-        var Done:logic = false
+            Me.Hud.Banner("GOLDEN CONVOY!", "Run to the middle and pull together. 3 stages: Epic, Legendary, golden Mythic!", Gold, 8.0)
+        spawn{ConvoyHorns()}
+        EndsAt := GetSimulationElapsedTime() + ConvoyTime
+        # Wie viele Stufen schon geschafft sind. Einmal geschafft bleibt geschafft.
+        var Stage:int = 0
         loop:
             Left := EndsAt - GetSimulationElapsedTime()
             # Nur wer wirklich spielt, zaehlt fuer das Ziel. Geht jemand, wird es sofort leichter.
-            Needed := ConvoyPullsPerPlayer * Max(1, People.Length)
+            Needed := (ConvoyGoals[Stage] or 12) * Max(1, People.Length)
             if (ConvoyPulls >= Needed):
-                set Done = true
-                break
+                set Stage += 1
+                if (Stage >= ConvoyGoals.Length):
+                    break
+                Next := if (Stage = 1) then "LEGENDARY" else "a golden MYTHIC"
+                ToastAll("CONVOY STAGE {Stage} DONE!", "Keep pulling, next prize: {Next}", Gold, 4.0)
+                for (Player -> Me : People, Me.Active?):
+                    Sounds.UpgradeFor(Player)
             if (Left <= 0.0):
                 break
             TimeText := FormatTime(Left)
-            WriteConvoy("{ConvoyPulls}/{Needed}  {TimeText}")
+            WriteConvoy("STAGE {Stage + 1}  {TimeText}\n{ConvoyPulls}/{(ConvoyGoals[Stage] or 12) * Max(1, People.Length)}")
             Sleep(0.25)
         set ConvoyOpen = false
         ShowConvoy(false)
-        if (Done?):
+        if (Stage > 0):
             for (Helper -> Count : ConvoyHelpers, Me := People[Helper], Me.Active?):
-                RewardConvoy(Me)
+                RewardConvoy(Me, Stage)
                 Sounds.ConvoyDoneFor(Helper)
         else:
             for (Player -> Me : People, Me.Active?):
                 Me.Hud.Banner("CONVOY LEFT", "Pull together faster next time", Bad, 5.0)
 
-    RewardConvoy(Me:car_player):void = GiveCar(Me, 2)
+    # Dreimal, damit man es auch hinten auf dem Platz mitbekommt.
+    ConvoyHorns()<suspends>:void =
+        for (Number := 1..3):
+            for (Player -> Me : People, Me.Active?):
+                Sounds.ConvoyHornFor(Player)
+            Sleep(2.0)
 
-    # Schenkt ein Auto ab der genannten Seltenheit, Serie nach dem eigenen Glueck.
-    GiveCar(Me:car_player, MinRarity:int):void =
-        Offer := Draw(Luck(Me), MinRarity)
+    # Stufe 1 ab Epic, 2 ab Legendary, 3 Mythic und gleich Golden
+    RewardConvoy(Me:car_player, Stage:int):void = GiveCar(Me, Min(4, 1 + Stage), if (Stage >= 3) then 1 else 0)
+
+    # Schenkt ein Auto ab der genannten Seltenheit, Serie nach dem eigenen Glueck. Level 1 ist Golden.
+    GiveCar(Me:car_player, MinRarity:int, Level:int):void =
+        Offer := Draw(Luck(Me), MinRarity, Me.Rebirths)
         if (Series := Quotient[Offer, 10], Rarity := Mod[Offer, 10], Choices := SeriesCars[Series], Choices.Length > 0, Car := Choices[GetRandomInt(0, Choices.Length - 1)]):
-            Key := Car * 100 + Rarity * 10
+            Key := Car * 100 + Rarity * 10 + Level
             Reveal(Me, Key)
             AddCar(Me, Key)
             Changed(Me)
@@ -1817,7 +2175,7 @@ car_manager := class(creative_device):
         if (Rival := Second?):
             PlaceRaceCar(1, BestKey(Rival))
         else:
-            BotCar := GetRandomInt(0, CarNames.Length - 1)
+            BotCar := GetRandomInt(0, NormalCars - 1)
             PlaceRaceCar(1, BotCar * 100 + 10 * GetRandomInt(0, 4))
         SetRaceCamera(First, Second, true)
         Sleep(1.5)
@@ -1915,7 +2273,7 @@ car_manager := class(creative_device):
         if (Prop := RaceCars[Lane], Start := RaceStarts[Lane], End := RaceEnds[Lane]):
             From := RacePoint(Start)
             To := RacePoint(End)
-            DressCar(Prop, Key)
+            DressCar(Prop, Key, true)
             if (Prop.TeleportTo[From, MakeRotationFromYawPitchRollDegrees(YawTo(From, To), 0.0, 0.0)]) {}
             Prop.Show()
 
@@ -1964,7 +2322,7 @@ car_manager := class(creative_device):
                 set Me.RaceWins += 1
             if (Won?, Versus?, Now >= Me.RacePrizeAt):
                 set Me.RacePrizeAt = Now + 300.0
-                GiveCar(Me, 1)
+                GiveCar(Me, 1, 0)
             else:
                 Seconds := if (Won?) then 30.0 else 10.0
                 Reward := Max(if (Won?) then 100.0 else 30.0, Me.Income * Seconds)

@@ -29,6 +29,13 @@ car_save := class<final><persistable>:
     DailyDay:int = 0
     DailyStreak:int = 0
     RaceWins:int = 0
+    # Seit 30.12.2026: Wunschautos fuer die zwei Plaetze vorne (-1 = automatisch), Boostkaeufe seit dem letzten Rebirth, Parkdecks
+    AdPicks:[]int = array{}
+    MagnetBuys:int = 0
+    SpeedBuys:int = 0
+    ParkFloors:int = 0
+    # Gekaufte Container seit dem letzten Rebirth ohne den letzten Wagen
+    SinceFinal:int = 0
 
 var CarSaves:weak_map(player, car_save) = map{}
 

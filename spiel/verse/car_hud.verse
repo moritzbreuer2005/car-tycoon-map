@@ -75,6 +75,7 @@ UiCarArt()<transacts>:[]texture = array:
     CarArt.Textures.T_car_carreirra_common
     CarArt.Textures.T_car_huracoon_common
     CarArt.Textures.T_car_testarosti_common
+    CarArt.Textures.T_car_testarosti_common
 
 # Je Seltenheit vier Bilder: fehlt, normal, Golden, Diamond. Stelle = Seltenheit * 4 + Stufe + 1
 UiTileArt()<transacts>:[]texture = array:
@@ -98,6 +99,22 @@ UiTileArt()<transacts>:[]texture = array:
     CarArt.Textures.T_tile_mythic_owned
     CarArt.Textures.T_tile_mythic_golden
     CarArt.Textures.T_tile_mythic_diamond
+    CarArt.Textures.T_tile_neon_locked
+    CarArt.Textures.T_tile_neon_owned
+    CarArt.Textures.T_tile_neon_golden
+    CarArt.Textures.T_tile_neon_diamond
+    CarArt.Textures.T_tile_chrome_locked
+    CarArt.Textures.T_tile_chrome_owned
+    CarArt.Textures.T_tile_chrome_golden
+    CarArt.Textures.T_tile_chrome_diamond
+    CarArt.Textures.T_tile_lava_locked
+    CarArt.Textures.T_tile_lava_owned
+    CarArt.Textures.T_tile_lava_golden
+    CarArt.Textures.T_tile_lava_diamond
+    CarArt.Textures.T_tile_galaxy_locked
+    CarArt.Textures.T_tile_galaxy_owned
+    CarArt.Textures.T_tile_galaxy_golden
+    CarArt.Textures.T_tile_galaxy_diamond
 
 UiPopupArt()<transacts>:[]texture = array:
     CarArt.Textures.T_hud_popup_car_common
@@ -105,6 +122,10 @@ UiPopupArt()<transacts>:[]texture = array:
     CarArt.Textures.T_hud_popup_car_epic
     CarArt.Textures.T_hud_popup_car_legendary
     CarArt.Textures.T_hud_popup_car_mythic
+    CarArt.Textures.T_hud_popup_car_neon
+    CarArt.Textures.T_hud_popup_car_chrome
+    CarArt.Textures.T_hud_popup_car_lava
+    CarArt.Textures.T_hud_popup_car_galaxy
 
 UiPicture(Image:texture, W:float, H:float):texture_block =
     texture_block{DefaultImage := Image, DefaultDesiredSize := vector2{X := W, Y := H}}
@@ -350,6 +371,9 @@ car_hud := class<unique>:
     PhoneMode(On:logic):void =
         if (On <> PhoneOpen):
             set PhoneOpen = On
+            if (On?, Now := View?):
+                set BannerNumber += 1
+                UiShow(Now.BannerBox, false)
             Arrange()
 
     # Welche festen Teile gerade zu sehen sind.
@@ -375,8 +399,11 @@ car_hud := class<unique>:
             spawn{HideToast(ToastNumber, Seconds)}
 
     # Grosse Durchsage fuer alle, oberhalb der Bildmitte. Fuer seltene Ereignisse wie den goldenen Konvoi.
+    # Ueber dem offenen Handy laege sie auf dessen Knoepfen und finge die Klicks ab, dort kommt nur die kleine Meldung.
     Banner(Title:string, Line:string, Tone:color, Seconds:float):void =
-        if (not Racing?, Now := View?):
+        if (PhoneOpen?):
+            Toast(Title, Line, Tone, Seconds)
+        else if (not Racing?, Now := View?):
             set BannerNumber += 1
             Now.BannerTitle.SetText(CarText(Title))
             Now.BannerTitle.SetTextColor(Tone)
