@@ -4,7 +4,7 @@ IM SPIEL NOCH NICHTS DAVON GETESTET. Pruefen: TESTLISTE.md.
 IntroAlways=True nur zum Testen (VALUES in 50_wire_map.py), VOR DEM VEROEFFENTLICHEN AUF False.
 Reihenfolge nach neuen Modellen: 10a, 10b, 10c, 10d, 15, 18 (bis "offen: 0"), 20, 16, 24, 30, 40 (PS=[0]..[5], ["M"]), 50, speichern.
 GitHub: main = gemeinsamer Stand, claude/spiel = Claude, freund/<thema> = Freund. push_stand.sh kopiert den Arbeitsordner nach design_repo/spiel, danach committen und pushen.
-Name laut Design-Branch: Garage to Glory (nicht auf Marken geprueft). Antigravity schlaegt Uncle Gus's Race Yard vor. Besitzer muss bestaetigen.
+Name: GARAGE TO GLORY (vom Besitzer am 30.12.2026 festgelegt). Logo: design_repo/car-map-design/png/logo/. Hinweis: PC-Spiel "Hot Rod: Garage to Glory" (2004, ValuSoft) heisst aehnlich; keine Marke gefunden, amtliche Register (USPTO, EUIPO) nicht durchsucht.
 Antigravity-Bilder: Idee 1 und 2 zeigen Autos, die echten Vorbildern sehr aehneln; Idee 3 am neutralsten.
 
 # Aeltere Eintraege
