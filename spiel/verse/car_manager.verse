@@ -316,7 +316,6 @@ car_manager := class(creative_device):
     var ConvoyHelpers:[player]int = map{}
     var RaceBusy:logic = false
     var HandsFails:[player]int = map{}
-    var FistsInBar:[player]logic = map{}
     # Server Party: doppeltes Glueck fuer alle bis dahin
     var PartyUntil:float = 0.0
     # Cash Bomb: doppeltes Geld fuer alle bis dahin
@@ -449,17 +448,15 @@ car_manager := class(creative_device):
         TwoSlots(Player)
         EmptyPickaxe(Player)
 
-    # Genau zwei Plaetze: die Faeuste im Spitzhacken-Slot und daneben das Handy. Nimmt der Spitzhacken-Slot die Faeuste nicht an,
-    # liegen sie in der Leiste, dann sind dort zwei Plaetze.
+    # Genau zwei Plaetze: 1 Faeuste, 2 Handy. Das Feld der Spitzhacke ist in den Insel-Einstellungen aus (bDisableHarvestSlot).
     TwoSlots(Player:player):void =
-        Wanted := if (FistsInBar[Player]?) then 2 else 1
         for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
-            if (not Bar.GetMaxSlots[] = Wanted):
-                Bar.SetMaxSlots(Wanted)
+            if (not Bar.GetMaxSlots[] = 2):
+                Bar.SetMaxSlots(2)
 
     # Neues landet immer auf dem ersten freien Platz. Deshalb kommen zuerst die Haende, dann das Handy.
     GivePhone(Player:player)<suspends>:void =
-        if (FistsInBar[Player]?, not FindHands[Player], (HandsFails[Player] or 0) < 20):
+        if (not FindHands[Player], (HandsFails[Player] or 0) < 20):
             return
         PhoneGranter.GrantItem(Player)
         var Waits:int = 0
@@ -480,27 +477,16 @@ car_manager := class(creative_device):
             Item
         Found[0]
 
-    # Faeuste = Epics Gegenstand "Unarmed"
+    # Faeuste = Epics Gegenstand "Unarmed". Fehlen sie, muss das Handy kurz weg, sonst laege es auf Platz 1.
     GiveHands(Player:player):void =
-        var Fails:int = HandsFails[Player] or 0
+        Fails := HandsFails[Player] or 0
         if (Fails < 20, not FindHands[Player]):
-            if (not FistsInBar[Player]?):
-                for (Bar : Player.FindDescendantComponents(fort_inventory_harvest_tool_component)):
-                    Result := Bar.AddItem(Unarmed_Creative_V1_Common{})
-                    if (not Result.GetSuccess[]):
-                        set Fails += 1
-                if (Fails >= 3):
-                    if (set FistsInBar[Player] = true) {}
-                    set Fails = 0
-                    Logger.Print("Spitzhacken-Slot nimmt die Faeuste nicht an, sie liegen in der Leiste", ?Level := log_level.Warning)
-            else:
-                TwoSlots(Player)
-                for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
-                    Result := Bar.AddItem(Unarmed_Creative_V1_Common{})
-                    if (not Result.GetSuccess[]):
-                        set Fails += 1
-
-            if (set HandsFails[Player] = Fails) {}
+            for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
+                for (Thing : Bar.GetItems()):
+                    Bar.RemoveItem(Thing)
+                Result := Bar.AddItem(Unarmed_Creative_V1_Common{})
+                if (not Result.GetSuccess[], set HandsFails[Player] = Fails + 1):
+                    Logger.Print("Die Faeuste passen nicht in die Leiste", ?Level := log_level.Warning)
 
     EmptyPickaxe(Player:player):void =
         for (Bar : Player.FindDescendantComponents(fort_inventory_harvest_tool_component), Thing : Bar.GetItems(), not Unarmed_Creative_V1_Common[Thing]):
@@ -1229,8 +1215,8 @@ car_manager := class(creative_device):
             Me.Hud.ShowCar(Car, Rarity, IsNew, "{ValueText}/s")
             if (Key = FinalKey):
                 set Me.EndingDue = true
+                CallOut(Me.Player, "UNPACKED THE LAST CAR: {Name}!", Gold, 6.0)
                 Me.Hud.Banner("THE {Name}!", "From a rusty garage to the greatest car of all. You finished the story!", Gold, 12.0)
-                ToastAll("THE LAST CAR IS OUT", "Someone just unpacked the {Name}!", Gold, 6.0)
 
     # ------------------------------------------------------------------ Autos
 
@@ -1839,29 +1825,32 @@ car_manager := class(creative_device):
                     set Bay.EndsAt = Now + (Bay.EndsAt - Now) * 0.5
             car_boost.Party =>
                 set PartyUntil = Now + PartySeconds
-                spawn{RunParty()}
+                spawn{RunParty(Me.Player)}
             car_boost.Bomb =>
                 set BombUntil = Now + PartySeconds
-                spawn{RunBomb()}
+                spawn{RunBomb(Me.Player)}
 
-    PartyCheer():void =
+    # Klang fuer alle, dazu gross der Name des Spielers, der es gezuendet hat
+    CallOut(Host:player, Line:string, Tone:color, Seconds:float):void =
         for (Player -> Me : People, Me.Active?, not Me.Racing?):
             Sounds.PartyFor(Player)
+            if (People[Host]):
+                Me.Hud.BannerWho(Host, Line, Tone, Seconds)
+            else:
+                Me.Hud.Banner("SERVER PERK", Line, Tone, Seconds)
 
     # Gehoert allen, laeuft also weiter, wenn der Kaeufer geht.
-    RunParty()<suspends>:void =
-        for (Player -> Me : People, Me.Active?):
-            Sounds.PartyFor(Player)
-            Me.Hud.Banner("SERVER PARTY!", "x2 luck for everybody, {FormatTime(PartySeconds)} minutes", Gold, 6.0)
+    RunParty(Host:player)<suspends>:void =
+        CallOut(Host, "STARTED A SERVER PARTY!\nx2 LUCK FOR EVERYBODY, {FormatTime(PartySeconds)} MINUTES", Gold, 6.0)
         for (Light : PartyLights):
             Light.Enable()
         for (Paper : PartyConfetti):
             Paper.Begin()
         # Jede Minute noch einmal, damit man die Party merkt.
         Sleep(PartySeconds / 3.0)
-        PartyCheer()
+        CallOut(Host, "THE SERVER PARTY IS STILL ON, {FormatTime(PartySeconds * 2.0 / 3.0)} LEFT", Gold, 3.5)
         Sleep(PartySeconds / 3.0)
-        PartyCheer()
+        CallOut(Host, "THE SERVER PARTY IS STILL ON, {FormatTime(PartySeconds * 1.0 / 3.0)} LEFT", Gold, 3.5)
         Sleep(PartySeconds / 3.0)
         for (Light : PartyLights):
             Light.Disable()
@@ -1870,10 +1859,8 @@ car_manager := class(creative_device):
                 Paper.End()
         ToastAll("THE PARTY IS OVER", "Start the next one in your phone: BOOSTS", Gold, 3.0)
 
-    RunBomb()<suspends>:void =
-        for (Player -> Me : People, Me.Active?):
-            Sounds.PartyFor(Player)
-            Me.Hud.Banner("CASH BOMB!", "x2 cash for everybody, {FormatTime(PartySeconds)} minutes", Good, 6.0)
+    RunBomb(Host:player)<suspends>:void =
+        CallOut(Host, "DROPPED A CASH BOMB!\nx2 CASH FOR EVERYBODY, {FormatTime(PartySeconds)} MINUTES", Good, 6.0)
         for (Paper : PartyConfetti):
             Paper.Begin()
         Sleep(PartySeconds)

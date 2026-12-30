@@ -7,6 +7,8 @@
 - Party: Snd_Party (sounds/make_party.py, Lautstaerke 1.7), 4 Discokugeln, 8 Konfettigeraete. Cash Bomb (car_boost.Bomb, BombUntil): Geld x2 fuer alle, 3 min, multipliziert mit Cash Rush.
 - Konvoi: Convoy_Btn2 gegenueber. Ziel ab Rebirth 5: GoalLine/GoalShare, HUD ShowGoal, Rebirth-Seite im Handy.
 - Schlusstrailer: PlayEnding, Abspann mit KEEP PLAYING (30 s, dann von selbst). X-Logo abschaltbar: CreditIcon in car_intro.verse. Handles sind in Epics Regeln weder erlaubt noch verboten.
+- Slots (06:40): Test zeigte, der Spitzhacken-Slot nimmt Unarmed NICHT an. Jetzt bDisableHarvestSlot = True (65_slots.py), Leiste fest 2 Plaetze: 1 Faeuste, 2 Handy. Offen: ob die Spitzhacken-Taste (PhoneKey) danach noch ankommt.
+- Server-Perks: CallOut zeigt allen gross den Namen des Spielers (Party, Cash Bomb, letzter Wagen).
 - Bilder der echten Autos: look_build.py, scripts/90_look.py, 19b_look_tex.py, 11b_look_mat.py.
 
 # Vorher 30.12.2026, 06:00: fuenfter Stand in UEFN, gebaut (SUCCESS), gespeichert, 341 Teile gueltig, IM SPIEL NICHT GETESTET

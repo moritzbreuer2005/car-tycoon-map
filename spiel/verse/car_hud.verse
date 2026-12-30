@@ -419,10 +419,12 @@ car_hud := class<unique>:
 
     # Meldung fuer einige Sekunden, oben in der Mitte, liegt immer ueber dem Album. Eine neue ersetzt die alte sofort.
     # Im Rennen keine, sie laege auf dem Fortschritt.
-    Toast(Title:string, Line:string, Tone:color, Seconds:float):void =
+    Toast(Title:string, Line:string, Tone:color, Seconds:float):void = ToastText(CarText(Title), Line, Tone, Seconds)
+
+    ToastText(Title:message, Line:string, Tone:color, Seconds:float):void =
         if (not Racing?, Now := View?):
             set ToastNumber += 1
-            Now.ToastTitle.SetText(CarText(Title))
+            Now.ToastTitle.SetText(Title)
             Now.ToastTitle.SetTextColor(Tone)
             Now.ToastRim.SetColor(Tone)
             Now.ToastLine.SetText(CarText(Line))
@@ -431,12 +433,18 @@ car_hud := class<unique>:
 
     # Grosse Durchsage fuer alle, oberhalb der Bildmitte. Fuer seltene Ereignisse wie den goldenen Konvoi.
     # Ueber dem offenen Handy laege sie auf dessen Knoepfen und finge die Klicks ab, dort kommt nur die kleine Meldung.
-    Banner(Title:string, Line:string, Tone:color, Seconds:float):void =
+    # Grosser Name des Spielers, darunter, was er fuer alle gezuendet hat
+    WhoText<localizes>(Who:agent):message = "{Who}"
+    BannerWho(Who:agent, Line:string, Tone:color, Seconds:float):void = BannerText(WhoText(Who), Line, Tone, Seconds)
+
+    Banner(Title:string, Line:string, Tone:color, Seconds:float):void = BannerText(CarText(Title), Line, Tone, Seconds)
+
+    BannerText(Title:message, Line:string, Tone:color, Seconds:float):void =
         if (PhoneOpen?):
-            Toast(Title, Line, Tone, Seconds)
+            ToastText(Title, Line, Tone, Seconds)
         else if (not Racing?, Now := View?):
             set BannerNumber += 1
-            Now.BannerTitle.SetText(CarText(Title))
+            Now.BannerTitle.SetText(Title)
             Now.BannerTitle.SetTextColor(Tone)
             Now.BannerRim.SetColor(Tone)
             Now.BannerLine.SetText(CarText(Line))
