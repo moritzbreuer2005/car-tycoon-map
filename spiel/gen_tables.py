@@ -33,7 +33,7 @@ put("SeatPrices", "[]float", arr(D["seats"]["prices"], fl)); put("SeatBonus", "f
 put("RebirthPrices", "[]float", arr(D["rebirth"]["prices"], fl)); put("RebirthBonus", "float", fl(D["rebirth"]["bonus_percent"] / 100))
 put("PityLegendary", "int", D["pity"]["legendary"]); put("PityMythic", "int", D["pity"]["mythic"])
 put("StartCash", "float", fl(D["start_cash"])); put("StartCarKey", "int", D["start_car"] * 100)
-put("OfflineHours", "float", fl(D["offline_hours"])); put("OfflineShare", "float", fl(D["offline_percent"] / 100)); put("LapSeconds", "float", fl(D["lap_seconds"]))
+L.append("# So lange verdienen die Autos weiter, wenn man weg ist"); put("OfflineMinutes", "float", fl(D["offline_minutes"])); put("OfflineShare", "float", fl(D["offline_percent"] / 100)); put("LapSeconds", "float", fl(D["lap_seconds"]))
 L += ["", "# Der letzte Wagen: nur nach dem letzten Rebirth, einmal je Spieler, Chance je gekauftem Container, spaetestens nach FinalPity Containern"]
 put("FinalKey", "int", F["key"]); put("FinalRebirth", "int", F["rebirth"]); put("FinalChance", "float", fl(F["chance"])); put("FinalPity", "int", F["pity"])
 L += ["", "# Parkhaus: Stockwerk 0 ist der Parkplatz am Boden"]

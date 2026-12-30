@@ -28,6 +28,8 @@ phone_car := struct:
     Level:int = 0
     Count:int = 0
     Driving:int = 0
+    # Steht vorne auf einem Werbeplatz, faehrt also nicht
+    Showing:int = 0
     Income:string = ""
 
 # Level nur die Zahl. Price: "$1.5K", "REBIRTH 2" oder "MAX".
@@ -345,8 +347,8 @@ phone_cars := class(phone_view):
             Detail.Name.Write(Name)
             Detail.Kind.Write("{LevelName} {RarityName}")
             Detail.Income.Write("EARNS {Car.Income}")
-            Detail.Owned.Write("YOU OWN {Car.Count}   DRIVING {Car.Driving}   PARKED {Max(0, Car.Count - Car.Driving)}")
-            Detail.Front.Write(if (Car.Front = "") then "Pick it from your track for the front: +5% cash" else "STANDS IN FRONT, PLACE {Car.Front}")
+            Detail.Owned.Write("YOU OWN {Car.Count}   DRIVING {Car.Driving}   ON SHOW {Car.Showing}   PARKED {Max(0, Car.Count - Car.Driving - Car.Showing)}")
+            Detail.Front.Write(if (Car.Front = "") then "Pick it from your track for the front: +5% cash" else "ON SHOW IN FRONT, PLACE {Car.Front}. It does not drive")
             Detail.FrontOne.Write(if (Car.Front = "1" or Car.Front = "1 + 2") then "REMOVE 1" else "FRONT 1")
             Detail.FrontTwo.Write(if (Car.Front = "2" or Car.Front = "1 + 2") then "REMOVE 2" else "FRONT 2")
             Detail.SellOne.Write("SELL 1  {FormatCash(Car.Worth)}")
@@ -402,12 +404,12 @@ phone_cars := class(phone_view):
             UiShow(Card.Golden, if (New.Level = 1) then true else false)
             UiShow(Card.Diamond, if (New.Level = 2) then true else false)
         Card.Income.Write(New.Income)
-        Moves := if (New.Driving > 0) then true else false
+        Moves := if (New.Driving + New.Showing > 0) then true else false
         if (Moves <> Card.Moving):
             set Card.Moving = Moves
             Card.Status.Fill.SetColor(MakeColorFromHex(if (Moves?) then "149345" else "5A6B8F"))
         # Faehrt nur ein Teil gleicher Autos, steht die Zahl dabei.
-        Card.Status.Label.Write(if (New.Driving <= 0) then "PARKED" else if (New.Driving < New.Count) then "{New.Driving} DRIVE" else "DRIVES")
+        Card.Status.Label.Write(if (New.Driving <= 0, New.Showing > 0) then "ON SHOW" else if (New.Driving <= 0) then "PARKED" else if (New.Driving < New.Count) then "{New.Driving} DRIVE" else "DRIVES")
         Many := if (New.Count > 1) then true else false
         if (Many <> Card.Several):
             set Card.Several = Many
@@ -424,27 +426,57 @@ phone_cell := class<unique>:
     var Count:int = 1
     var Closed:logic = false
 
+# Der letzte Wagen gross. Noch nicht gefunden: dunkel mit Schloss, die Form ist trotzdem zu erkennen.
+phone_last := class:
+    Root:canvas
+    Picture:texture_block
+    Lock:texture_block
+    Status:phone_text
+    LineOne:phone_text
+    LineTwo:phone_text
+    var Open:logic = false
+
+    Fill(State:phone_state):void =
+        if (State.Won? <> Open?):
+            set Open = State.Won
+            Picture.SetTint(MakeColorFromHex(if (Open?) then "FFFFFF" else "44527C"))
+            UiShow(Lock, if (Open?) then false else true)
+            Status.Block.SetTextColor(MakeColorFromHex(if (Open?) then "6BE58A" else "FF9A9A"))
+        Status.Write(if (Open?) then "UNLOCKED" else "NOT UNLOCKED YET")
+        Done := State.RebirthNumber - 1
+        LineOne.Write(if (Open?) then "You finished the story!" else if (Done < FinalRebirth) then "Do all {FinalRebirth} rebirths first: {Done}/{FinalRebirth}" else "It can be in every container you buy")
+        LineTwo.Write(if (Open?) then "It is the best car of all" else if (Done < FinalRebirth) then "Then it can be in every container" else State.GoalText)
+
 phone_collection := class(phone_view):
     Found:phone_text
     Cells:[]phone_cell
     Note:phone_text
+    # Drei Blaetter: normale Farben, Sonderfarben, der letzte Wagen
+    Rows:canvas
     Normal:canvas
     Extra:canvas
+    LastPage:phone_last
     SwitchText:phone_text
-    var Special:logic = false
+    var Sheet:int = 0
     var Latest:phone_state = phone_state{}
 
-    OnSwitch(Message:widget_message):void =
-        set Special = if (Special?) then false else true
-        UiShow(Normal, if (Special?) then false else true)
-        UiShow(Extra, Special)
-        SwitchText.Write(if (Special?) then "SHOW NORMAL" else "SHOW SPECIAL")
+    OnSwitch(Message:widget_message):void = Turn(if (Sheet = 0) then 1 else 0)
+    OnLast(Message:widget_message):void = Turn(2)
+
+    Turn(To:int):void =
+        set Sheet = To
+        UiShow(Rows, if (To < 2) then true else false)
+        UiShow(Normal, if (To = 0) then true else false)
+        UiShow(Extra, if (To = 1) then true else false)
+        UiShow(LastPage.Root, if (To = 2) then true else false)
+        SwitchText.Write(if (To = 0) then "SHOW SPECIAL" else "SHOW NORMAL")
         Fill(Latest)
 
     Fill<override>(State:phone_state):void =
         set Latest = State
         Found.Write("FOUND {State.Found}/{Cells.Length + 1}")
-        Note.Write(if (not Special?) then "x2 = HOW MANY YOU OWN NOW" else if (State.Won?) then "LAST CAR: IT IS YOURS!" else if (State.GoalText <> "") then "LAST CAR: {State.GoalText}" else "LAST CAR: AFTER REBIRTH {FinalRebirth}")
+        Note.Write(if (Sheet = 2) then "ONLY ONE FOR EACH PLAYER" else "x2 = HOW MANY YOU OWN NOW")
+        LastPage.Fill(State)
         for (Index -> Cell : Cells, Level := State.Best[Index], Count := State.Counts[Index]):
             # Gesperrte Sonderfarben sagen, ab wann es sie gibt.
             Needed := RarityRebirths[Cell.Rarity] or 0
@@ -660,6 +692,8 @@ car_phone := class<unique>:
     var Picked:int = -1
 
     # Cheat-Code auf der Seite Einstellungen (CheatsOn in car_tables.verse)
+    var BackKey:?cancelable = false
+
     var Code:string = ""
     var CodeNote:string = ""
 
@@ -719,6 +753,10 @@ car_phone := class<unique>:
             First.Fill(State)
             UI.AddWidget(New.Root, player_ui_slot{ZOrder := 12, InputMode := ui_input_mode.All})
             FocusTab(Index)
+            MenuKeys(Player, true)
+            Keys := BackEvents(Player)
+            if (BackSignals := Keys?):
+                set BackKey = option{BackSignals.BeginDetectEvent.Subscribe(OnBackKey)}
             spawn{LateFocus(New)}
 
     # Schreibt nur geaenderte Texte und Bilder der sichtbaren Seite. Bei geschlossenem Handy ohne Wirkung.
@@ -733,6 +771,10 @@ car_phone := class<unique>:
     Close():void =
         if (Old := Shell?):
             set Shell = false
+            if (Key := BackKey?):
+                Key.Cancel()
+            set BackKey = false
+            MenuKeys(Player, false)
             set Views = map{}
             set Latest = phone_state{}
             set Code = ""
@@ -786,6 +828,7 @@ car_phone := class<unique>:
             Frame.Luck.Write(Latest.Luck)
 
     OnClose(Message:widget_message):void = Close()
+    OnBackKey(Press:tuple(player, logic)):void = Close()
     OnBack(Message:widget_message):void = ShowPage(Mod[At - 1, PhoneNames.Length] or 0, false)
     OnForth(Message:widget_message):void = ShowPage(Mod[At + 1, PhoneNames.Length] or 0, false)
 
@@ -1010,6 +1053,9 @@ car_phone := class<unique>:
         NewSwitchText := PhoneText(PhSmall, "FFE47A")
         NewSwitchText.Write("SHOW SPECIAL")
         SwitchButton := UiTextButton(NewSwitchText.Block)
+        NewLastText := PhoneText(PhSmall, "FFE47A")
+        NewLastText.Write("SHOW LAST CAR")
+        LastButton := UiTextButton(NewLastText.Block)
         var Rows:[]canvas_slot = array{}
         var Tiles:[]canvas_slot = array{}
         var ExtraTiles:[]canvas_slot = array{}
@@ -1040,16 +1086,41 @@ car_phone := class<unique>:
         NewNormal := canvas{Slots := Tiles}
         NewExtra := canvas{Slots := ExtraTiles}
         UiShow(NewExtra, false)
-        var Slots:[]canvas_slot = Rows
-        set Slots += array:
+        NewRows := canvas{Slots := Rows}
+        NewLast := MakeLast()
+        UiShow(NewLast.Root, false)
+        Slots:[]canvas_slot = array:
+            UiArea(NewRows, 0.0, 0.0, PhW, PhH)
+            UiTile(NewLast.Root, 0.0, 0.0, PhW, PhH)
             UiArea(NewNormal, 0.0, 0.0, PhW, PhH)
             UiArea(NewExtra, 0.0, 0.0, PhW, PhH)
             UiText(NewFound.Block, 84.0, 177.0, 0.0)
             UiText(NewNote.Block, 1328.0, 177.0, 1.0)
-            UiPress(SwitchButton.Body, 554.0, 150.0, 300.0, 49.0)
-        New := phone_collection{Root := canvas{Slots := Slots}, Found := NewFound, Cells := NewCells, Note := NewNote, Normal := NewNormal, Extra := NewExtra, SwitchText := NewSwitchText}
+            UiPress(SwitchButton.Body, 330.0, 150.0, 270.0, 49.0)
+            UiPress(LastButton.Body, 610.0, 150.0, 280.0, 49.0)
+        New := phone_collection{Root := canvas{Slots := Slots}, Found := NewFound, Cells := NewCells, Note := NewNote, Rows := NewRows, Normal := NewNormal, Extra := NewExtra, LastPage := NewLast, SwitchText := NewSwitchText}
         SwitchButton.Body.OnClick().Subscribe(New.OnSwitch)
+        LastButton.Body.OnClick().Subscribe(New.OnLast)
         New
+
+    MakeLast():phone_last =
+        NewPicture := UiPicture(LookArt(FinalKey), 520.0, 390.0)
+        NewPicture.SetTint(MakeColorFromHex("44527C"))
+        NewLock := UiPicture(CarArt.Textures.T_phone_ic_lock, 110.0, 110.0)
+        NewStatus := PhoneText(PhBig, "FF9A9A")
+        NewOne := PhoneText(PhText, "FFFFFF")
+        NewTwo := PhoneText(PhText, "FFE47A")
+        NewSlots:[]canvas_slot = array:
+            UiArea(UiPicture(CarArt.Textures.T_phone_wide, 1264.0, 526.0), 72.0, 206.0, 1264.0, 526.0)
+            UiImage(NewPicture, 104.0, 274.0, 520.0, 390.0)
+            UiBadge(NewLock, 309.0, 414.0, 110.0, 110.0)
+            UiText(PhoneLabel("THE LAST CAR", PhBig, "FFE47A"), 670.0, 282.0, 0.0)
+            UiText(PhoneLabel(CarNames[Quotient[FinalKey, 100]] or "", 40.0, "FFFFFF"), 670.0, 348.0, 0.0)
+            UiText(NewStatus.Block, 670.0, 424.0, 0.0)
+            UiText(PhoneLabel("EARNS {FormatCash(KeyValues[FinalKey] or 0.0)}/s", PhBig, "6BE58A"), 670.0, 490.0, 0.0)
+            UiText(NewOne.Block, 670.0, 566.0, 0.0)
+            UiText(NewTwo.Block, 670.0, 622.0, 0.0)
+        phone_last{Root := canvas{Slots := NewSlots}, Picture := NewPicture, Lock := NewLock, Status := NewStatus, LineOne := NewOne, LineTwo := NewTwo}
 
     # Zeile mit Kaufknopf, Hoehe frei waehlbar
     BuyRow(Y:float, H:float, Icon:texture, Title:string, Action:phone_action):tuple([]canvas_slot, phone_offer) =

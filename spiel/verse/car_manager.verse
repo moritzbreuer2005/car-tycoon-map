@@ -72,6 +72,8 @@ car_plot := class(creative_device):
     @editable AutoFace:creative_prop = creative_prop{}
     # Parkplatz in der Strecke: Autos, die gerade nicht fahren, und der Knopf fuer die besten Autos
     @editable ParkedCars:[]creative_prop = array{}
+    # Unsichtbare Huelle je Parkplatz, nur da, solange dort ein Auto steht. Reihenfolge wie ParkedCars
+    @editable ParkHulls:[]creative_prop = array{}
     @editable BestButton:button_device = button_device{}
     # Zwei Werbeplaetze vor dem Eingang: dort stehen selbst gewaehlte Autos von der Strecke und bringen AdBonus mehr als auf der Strecke
     @editable AdCars:[]creative_prop = array{}
@@ -121,6 +123,8 @@ car_plot := class(creative_device):
     var GarageShown:[int]sign_kind = map{}
     var AutoShown:?sign_kind = false
     var ParkShown:[]int = array{}
+    # So viele Huellen sind gerade fest
+    var HullsUp:int = 0
     var AdShown:[]int = array{}
     var UpShown:[]int = array{}
 
@@ -319,6 +323,9 @@ car_manager := class(creative_device):
     var PartyUntil:float = 0.0
     # Cash Bomb: doppeltes Geld fuer alle bis dahin
     var BombUntil:float = 0.0
+    # Wer sie gezuendet hat
+    var PartyHost:?player = false
+    var BombHost:?player = false
     var RaceWaiting:?car_player = false
 
     OnBegin<override>()<suspends>:void =
@@ -334,7 +341,7 @@ car_manager := class(creative_device):
                 Sign.GetTransform()
             WirePlot(Plot)
             ClearPlot(Plot)
-            Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + Plot.AdCars + Plot.AdHulls + Plot.AdFaces + Plot.ParkDecks + Plot.TrackDecor + Plot.UpCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace, Plot.LiftProp})
+            Protect(Plot.GarageLocks + Plot.SeatProps + Plot.GarageBoxes + Plot.Cars + Plot.GarageFaces + Plot.ParkedCars + Plot.AdCars + Plot.AdHulls + Plot.ParkHulls + Plot.AdFaces + Plot.ParkDecks + Plot.TrackDecor + Plot.UpCars + array{Plot.Container, Plot.CarryCar, Plot.AutoFace, Plot.LiftProp})
         Protect(ConvoyProps + RaceCars + array{EndCar})
         ConvoyButton.InteractedWithEvent.Subscribe(OnConvoyPressed)
         ConvoyButton2.InteractedWithEvent.Subscribe(OnConvoyPressed)
@@ -356,6 +363,7 @@ car_manager := class(creative_device):
             StartLaps(Plot, Plot.Cars, 0.0)
             StartLaps(Plot, Plot.UpCars, UpTrackHeight)
             Sleep(0.0)
+        spawn{SweepItems()}
         ConvoyLoop()
 
     # Ein zerstoertes Modell wuerde beim naechsten Zugriff alles anhalten.
@@ -456,6 +464,20 @@ car_manager := class(creative_device):
         for (Bar : Player.FindDescendantComponents(fort_inventory_weapon_hotbar_component)):
             if (not Bar.GetMaxSlots[] = 2):
                 Bar.SetMaxSlots(2)
+
+    # Handy und Faeuste, die auf dem Boden liegen (wer geht, laesst sie fallen), verschwinden.
+    # Erst wenn sie zweimal hintereinander herumliegen, sonst traefe es ein Handy, das gerade erst vergeben wird.
+    SweepItems()<suspends>:void =
+        var Before:[]entity = array{}
+        loop:
+            Sleep(1.5)
+            var Lying:[]entity = array{}
+            if (World := GetSimulationEntity[]):
+                set Lying = for (Item : World.FindDescendantComponents(item_component), not Item.GetParentInventory[], SignalRemoteD_Creative_V1_Legendary[Item.Entity] or Unarmed_Creative_V1_Common[Item.Entity]):
+                    Item.Entity
+            for (Thing : Lying, Before.Find[Thing]):
+                Thing.RemoveFromParent()
+            set Before = Lying
 
     # Das Handy im Slot = Epics Signalfernsteuerung
     FindPhone(Player:player)<transacts><decides>:item_component =
@@ -754,7 +776,7 @@ car_manager := class(creative_device):
                 AddCar(Me, Key)
             Recalculate(Me)
             # Offline-Geld, danach sofort sichern, damit es nicht zweimal kommt.
-            Away := Max(0.0, Min(Now - Old.LastSeen, OfflineHours * 3600.0))
+            Away := Max(0.0, Min(Now - Old.LastSeen, OfflineMinutes * 60.0))
             Earned := Away * Me.Income * OfflineShare
             if (Away > 60.0, Earned > 1.0):
                 set Me.Cash += Earned
@@ -866,6 +888,7 @@ car_manager := class(creative_device):
             Me.Hud.ShowMoney(Me.Cash, CashRate(Me), LuckText(Me))
             Me.Hud.ShowHint(NextHint(Me, Now))
             Me.Hud.ShowGoal(GoalLine(Me), GoalShare(Me))
+            Me.Hud.ShowBoosts(BoostLines(Me, Now))
             if (Now >= NextSave):
                 set NextSave = Now + 15.0
                 Save(Me)
@@ -910,6 +933,7 @@ car_manager := class(creative_device):
                 set Me.LastCollect = Now
             if (Key := Me.Carry?, Near[Here, Me.Plot.DropZone, DropRange]):
                 set Me.Carry = false
+                Me.Hud.EndHold()
                 AddCar(Me, Key)
                 Changed(Me)
             CheckStall(Me, Here)
@@ -941,7 +965,7 @@ car_manager := class(creative_device):
         for (Number -> Plot : Plots, Plot.Owner?, DistanceXY(Here, Plot.TrackAnchor.GetTransform().Translation) < 1900.0):
             for (Index -> Key : Plot.ParkShown, Prop := Plot.ParkedCars[Index]):
                 There := Prop.GetTransform().Translation
-                if (DistanceXY(Here, There) < StallRange, Abs(Here.Z - There.Z) < 230.0):
+                if (DistanceXY(Here, There) < StallRange, Abs(Here.Z - There.Z) < 300.0):
                     set Found = Number * 1000 + Index
                     set FoundKey = Key
         if (Found <> Me.AtStall):
@@ -1195,7 +1219,7 @@ car_manager := class(creative_device):
             Key := Bay.Key
             set Bay.State = garage_state.Empty
             set Me.Carry = option{Key}
-            Reveal(Me, Key)
+            Reveal(Me, Key, true)
             Sounds.GarageOpenFor(Me.Player)
             spawn{RevealSound(Me, Key)}
             ShowBaySign(Me, Index)
@@ -1206,12 +1230,14 @@ car_manager := class(creative_device):
         if (Me.Active?):
             Sounds.RevealFor(Me.Player, Quotient[Mod[Key, 100], 10] or 0)
 
-    Reveal(Me:car_player, Key:int):void =
-        if (Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Name := CarNames[Car], RarityName := RarityNames[Rarity], Hex := RarityHex[Rarity], Value := KeyValues[Key]):
+    # Carried: der Spieler traegt es, dann bleibt die Karte bis zum Abstellen.
+    Reveal(Me:car_player, Key:int, Carried:logic):void =
+        if (Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Name := CarNames[Car], Value := KeyValues[Key]):
             IsNew := if (Me.Found[Car * 10 + Rarity]) then false else true
-            Title := if (IsNew?) then "NEW! {Name}" else Name
             ValueText := FormatCash(Value)
-            Me.Hud.ShowCar(Car, Rarity, IsNew, "{ValueText}/s")
+            Me.Hud.ShowCar(Key, IsNew, "{ValueText}/s", Carried)
+            if (IsNew?):
+                Sounds.ConvoyDoneFor(Me.Player)
             if (Key = FinalKey):
                 set Me.EndingDue = true
                 CallOut(Me.Player, "UNPACKED THE LAST CAR: {Name}!", Gold, 6.0)
@@ -1461,7 +1487,7 @@ car_manager := class(creative_device):
     GiveFinal(Me:car_player):void =
         if (CheatsOn?):
             if (not HasFinal[Me]):
-                Reveal(Me, FinalKey)
+                Reveal(Me, FinalKey, false)
                 AddCar(Me, FinalKey)
                 Changed(Me)
                 Save(Me)
@@ -1476,9 +1502,9 @@ car_manager := class(creative_device):
             Refresh(Me)
             Save(Me)
 
-    PhoneUpgrade(Me:car_player, Level:int, Shown:int, Effect:string, Prices:[]float, Needed:[]int):phone_upgrade =
+    PhoneUpgrade(Me:car_player, Level:int, Shown:int, Most:int, Effect:string, Prices:[]float, Needed:[]int):phone_upgrade =
         Affordable := if (Price := Prices[Level + 1], Me.Cash >= Price, Me.Rebirths >= (Needed[Level + 1] or 0)) then true else false
-        phone_upgrade{Level := "{Shown}", Effect := Effect, Price := UpgradeText(Me, Level, Prices, Needed), CanBuy := Affordable}
+        phone_upgrade{Level := "{Shown}/{Most}", Effect := Effect, Price := UpgradeText(Me, Level, Prices, Needed), CanBuy := Affordable}
 
     PhoneBoost(Me:car_player, Left:float, Effect:string, Price:float, Forever:logic):phone_upgrade =
         Ready := if (Forever? or Left > 0.0 or Me.Cash < Price) then false else true
@@ -1494,7 +1520,7 @@ car_manager := class(creative_device):
         var Cars:[]phone_car = array{}
         for (Key : KeysByValue, Count := Me.Counts[Key], Count > 0, Value := KeyValues[Key], Car := Quotient[Key, 100], Rarity := Quotient[Mod[Key, 100], 10], Level := Mod[Key, 10]):
             ValueText := FormatCash(Value)
-            set Cars += array{phone_car{Key := Key, Worth := Value * 30.0, Front := FrontText(Me, Key), Car := Car, Rarity := Rarity, Level := Level, Count := Count, Driving := (Me.Driving[Key] or 0) + AdCount(Me, Key), Income := "{ValueText}/s"}}
+            set Cars += array{phone_car{Key := Key, Worth := Value * 30.0, Front := FrontText(Me, Key), Car := Car, Rarity := Rarity, Level := Level, Count := Count, Driving := Me.Driving[Key] or 0, Showing := AdCount(Me, Key), Income := "{ValueText}/s"}}
         var Counts:[]int = array{}
         var Best:[]int = array{}
         for (Car -> Name : CarNames, Car < NormalCars, Rarity -> RarityName : RarityNames):
@@ -1527,11 +1553,11 @@ car_manager := class(creative_device):
             Best := Best
             Counts := Counts
             Upgrades := array:
-                PhoneUpgrade(Me, Me.Truck, Me.Truck + 1, "LUCK x{LuckNow} > x{LuckNext}", TruckPrices, TruckRebirths)
-                PhoneUpgrade(Me, Me.Track, Me.Track + 1, "{Slots} > {NextSlots} CARS, NEW LOOK", TrackPrices, TrackRebirths)
-                PhoneUpgrade(Me, Me.Seats, Me.Seats, "+5% CASH", SeatPrices, array{})
-                PhoneUpgrade(Me, Me.Garages, Me.Garages + 1, "ONE MORE CONTAINER", GaragePrices, GarageRebirths)
-                PhoneUpgrade(Me, Me.ParkFloors, Me.ParkFloors, "+12 SPACES AND A LIFT", ParkPrices, ParkRebirths)
+                PhoneUpgrade(Me, Me.Truck, Me.Truck + 1, TruckPrices.Length, "LUCK x{LuckNow} > x{LuckNext}", TruckPrices, TruckRebirths)
+                PhoneUpgrade(Me, Me.Track, Me.Track + 1, TrackPrices.Length, "{Slots} > {NextSlots} CARS, NEW LOOK", TrackPrices, TrackRebirths)
+                PhoneUpgrade(Me, Me.Seats, Me.Seats, SeatPrices.Length - 1, "+5% CASH", SeatPrices, array{})
+                PhoneUpgrade(Me, Me.Garages, Me.Garages + 1, GaragePrices.Length, "ONE MORE CONTAINER", GaragePrices, GarageRebirths)
+                PhoneUpgrade(Me, Me.ParkFloors, Me.ParkFloors, ParkPrices.Length - 1, "+12 SPACES AND A LIFT", ParkPrices, ParkRebirths)
             Boosts := array:
                 PhoneBoost(Me, Me.LuckUntil - Now, "BETTER CARS, {FormatTime(LuckTime(Me))}", LuckPrice(Me), false)
                 PhoneBoost(Me, Me.MagnetUntil - Now, "AUTO CASH, {FormatTime(BoostTime(Me))}", MagnetPrice(Me), false)
@@ -1797,6 +1823,23 @@ car_manager := class(creative_device):
     # Bringt dem Kaeufer allein 180 s Einkommen, kostet etwas mehr: lohnt sich mit Cash Rush oder fuer Freunde.
     BombPrice(Me:car_player)<transacts>:float = Max(5000.0, Me.Income * 200.0) * (1.0 + 0.25 * Min(Me.BombBuys, 16))
 
+    # Wer schon weg ist, hat keinen Namen mehr.
+    HostName(Host:?player)<transacts>:?agent = if (Player := Host?, People[Player]) then option{Player} else false
+
+    # Alles, was gerade laeuft, mit Restzeit: erst was fuer alle gilt (mit Name), dann die eigenen.
+    BoostLines(Me:car_player, Now:float)<transacts>:[]boost_line =
+        var Lines:[]boost_line = array{}
+        if (PartyUntil > Now):
+            set Lines += array{boost_line{Text := "SERVER PARTY, LUCK x2  {FormatTime(PartyUntil - Now)}", Who := HostName(PartyHost), Tone := "FFCF4A"}}
+        if (BombUntil > Now):
+            set Lines += array{boost_line{Text := "CASH BOMB, CASH x2  {FormatTime(BombUntil - Now)}", Who := HostName(BombHost), Tone := "5CFF6B"}}
+        for (Own : array{("LUCK x2", Me.LuckUntil), ("CASH RUSH x2", Me.CashUntil), ("CASH MAGNET", Me.MagnetUntil), ("GARAGE TURBO", Me.TurboUntil), ("SPEED BOOST", Me.SpeedUntil)}, Own(1) > Now):
+            set Lines += array{boost_line{Text := "{Own(0)}  {FormatTime(Own(1) - Now)}", Tone := "4C83FF"}}
+        Goal := GoalLine(Me)
+        if (Lines.Length > 0, Goal <> ""):
+            set Lines += array{boost_line{Text := "LAST CAR  {Goal}", Tone := "FFCF4A"}}
+        Lines
+
     BoostName(Kind:car_boost):string =
         case (Kind):
             car_boost.Luck => "LUCK x2"
@@ -1824,9 +1867,11 @@ car_manager := class(creative_device):
                     set Bay.EndsAt = Now + (Bay.EndsAt - Now) * 0.5
             car_boost.Party =>
                 set PartyUntil = Now + PartySeconds
+                set PartyHost = option{Me.Player}
                 spawn{RunParty(Me.Player)}
             car_boost.Bomb =>
                 set BombUntil = Now + PartySeconds
+                set BombHost = option{Me.Player}
                 spawn{RunBomb(Me.Player)}
 
     # Klang fuer alle, dazu gross der Name des Spielers, der es gezuendet hat
@@ -2014,7 +2059,7 @@ car_manager := class(creative_device):
             for (Index -> Bay : Me.Bays, Bay.State = garage_state.Ready):
                 set Bay.State = garage_state.Empty
                 # Erst zeigen, dann eintragen, sonst ist nie etwas NEW.
-                Reveal(Me, Bay.Key)
+                Reveal(Me, Bay.Key, false)
                 AddCar(Me, Bay.Key)
                 set Me.Driving = map{}
                 ShowBaySign(Me, Index)
@@ -2129,11 +2174,15 @@ car_manager := class(creative_device):
         Plot.TruckSign.Write(CarText(UpgradeText(Me, Me.Truck, TruckPrices, TruckRebirths)))
         Plot.TrackSign.Write(CarText(UpgradeText(Me, Me.Track, TrackPrices, TrackRebirths)))
         Plot.SeatsSign.Write(CarText(UpgradeText(Me, Me.Seats, SeatPrices, array{})))
-        Plot.TruckLevel.Write(CarText("{Me.Truck + 1}"))
-        Plot.TrackLevel.Write(CarText("{Me.Track + 1}"))
-        Plot.SeatsLevel.Write(CarText("{Me.Seats}"))
+        Plot.TruckLevel.Write(CarText("{Me.Truck + 1}/{TruckPrices.Length}"))
+        Plot.TrackLevel.Write(CarText("{Me.Track + 1}/{TrackPrices.Length}"))
+        Plot.SeatsLevel.Write(CarText("{Me.Seats}/{SeatPrices.Length - 1}"))
         Plot.ParkBuySign.Write(CarText(UpgradeText(Me, Me.ParkFloors, ParkPrices, ParkRebirths)))
-        Plot.ParkBuyLevel.Write(CarText("{Me.ParkFloors}"))
+        Plot.ParkBuyLevel.Write(CarText("{Me.ParkFloors}/{ParkPrices.Length - 1}"))
+        # Das Schild folgt immer dem echten Zustand, egal ob am Platz oder im Handy umgeschaltet wurde.
+        AutoKind := if (Me.Auto?) then sign_kind.AutoOn else sign_kind.AutoOff
+        if (not Plot.AutoShown? = AutoKind):
+            SetAutoFace(Plot, AutoKind)
         RebirthText := if (Price := RebirthPrices[Me.Rebirths]) then FormatCash(Price) else "MAX"
         Plot.RebirthSign.Write(CarText(RebirthText))
         Plot.RebirthLevel.Write(CarText("{Me.Rebirths}/{RebirthPrices.Length}"))
@@ -2180,6 +2229,7 @@ car_manager := class(creative_device):
         Plot.ParkSign.Write(CarText("{Me.ParkPage + 1}/{Pages}"))
         ShowRow(Plot.ParkedCars, Plot.ParkShown, Waiting, false, wheel_kind.Still)
         set Plot.ParkShown = Waiting
+        SetHulls(Plot, Waiting.Length)
         ShowRow(Plot.AdCars, Plot.AdShown, Me.AdKeys, true, wheel_kind.Still)
         for (Index -> Hull : Plot.AdHulls):
             if (Key := Me.AdKeys[Index], Key >= 0) then Hull.Show() else Hull.Hide()
@@ -2187,10 +2237,19 @@ car_manager := class(creative_device):
             ShowAdInfo(Info, Face, Me.AdKeys[Index] or -1)
         set Plot.AdShown = Me.AdKeys
 
+    # Geparkt wird immer von vorn, also sind die ersten Count Huellen fest.
+    SetHulls(Plot:car_plot, Count:int):void =
+        for (Index -> Hull : Plot.ParkHulls):
+            if (Index < Count, Index >= Plot.HullsUp):
+                Hull.Show()
+            else if (Index >= Count, Index < Plot.HullsUp):
+                Hull.Hide()
+        set Plot.HullsUp = Count
+
     ShowAdInfo(Info:billboard_device, Face:creative_prop, Key:int):void =
         if (Key >= 0, Name := CarNames[Quotient[Key, 100]], RarityName := RarityNames[Quotient[Mod[Key, 100], 10]], Value := KeyValues[Key]):
             Kind := if (LevelName := MergeNames[Mod[Key, 10]], LevelName <> "") then "{LevelName} {RarityName}" else RarityName
-            Face.SetMaterial(LookPaint(Key), ?Index := 0)
+            Face.SetMesh(LookBoard(Key))
             Face.Show()
             Info.Write(CarText("{Name}\n{Kind}\n{FormatCash(Value * (1.0 + AdBonus))}/s\nSELLS FOR {FormatCash(Value * 30.0)}"))
         else:
@@ -2346,6 +2405,9 @@ car_manager := class(creative_device):
         for (Prop : Plot.ParkedCars):
             Prop.Hide()
         set Plot.ParkShown = array{}
+        for (Prop : Plot.ParkHulls):
+            Prop.Hide()
+        set Plot.HullsUp = 0
         for (Info : Plot.AdInfos):
             Info.Write(CarText(" "))
         for (Prop : Plot.AdCars + Plot.AdHulls + Plot.AdFaces):
@@ -2477,7 +2539,7 @@ car_manager := class(creative_device):
         Offer := Draw(Luck(Me), MinRarity, Me.Rebirths)
         if (Series := Quotient[Offer, 10], Rarity := Mod[Offer, 10], Choices := SeriesCars[Series], Choices.Length > 0, Car := Choices[GetRandomInt(0, Choices.Length - 1)]):
             Key := Car * 100 + Rarity * 10 + Level
-            Reveal(Me, Key)
+            Reveal(Me, Key, false)
             AddCar(Me, Key)
             Changed(Me)
 

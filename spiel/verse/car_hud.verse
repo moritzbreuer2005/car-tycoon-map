@@ -60,6 +60,14 @@ UiGoalBar:float = 246.0
 UiToastWrap:float = 760.0
 UiPopupRight:float = 48.0
 UiPopupTop:float = 384.0
+# Karte fuer ein neues Auto, oben in der Mitte unter der Meldung
+UiNewScale:float = 0.85
+UiNewEdge:float = 14.0
+UiNewTop:float = 160.0
+# Laufende Boosts zwischen Glueck und Handy, hoechstens sieben Zeilen
+UiBoostTop:float = 276.0
+UiBoostStep:float = 31.0
+UiBoostMost:int = 7
 UiAlbumScale:float = 0.74
 UiAlbumTop:float = -352.0
 
@@ -240,6 +248,33 @@ UiShow(Item:widget, On:logic):void =
 
 # ---------------------------------------------------------------------------- Anzeige
 
+# Eine Zeile fuer etwas, das gerade laeuft. Who: wer es fuer alle gezuendet hat
+boost_line := struct:
+    Text:string = ""
+    Who:?agent = false
+    Tone:string = "4C83FF"
+
+boost_row := class<unique>:
+    Box:overlay
+    Rim:color_block
+    Label:text_block
+    var Shown:string = ""
+
+# Karte fuer ein bekommenes Auto. Hold: bleibt, solange der Spieler es traegt
+car_card := struct:
+    Key:int = 0
+    Income:string = ""
+    Hold:logic = false
+
+car_view := class<unique>:
+    Box:canvas
+    Rim:color_block
+    Panel:?texture_block
+    Picture:texture_block
+    Make:text_block
+    Model:text_block
+    Income:text_block
+
 # Die Teile der festen Anzeige; gibt es genau einmal je Spieler.
 hud_view := class:
     Root:canvas
@@ -259,7 +294,11 @@ hud_view := class:
     BannerTitle:text_block
     BannerLine:text_block
     PhoneBox:canvas
-    CarBox:canvas
+    # Neues Auto gross oben in der Mitte, schon bekanntes klein rechts
+    NewCar:car_view
+    OldCar:car_view
+    BoostBox:canvas
+    BoostRows:[]boost_row
     RewardBox:canvas
     Cash:text_block
     Income:text_block
@@ -268,11 +307,6 @@ hud_view := class:
     ToastRim:color_block
     ToastTitle:text_block
     ToastLine:text_block
-    CarPanel:texture_block
-    CarPicture:texture_block
-    CarMake:text_block
-    CarModel:text_block
-    CarIncome:text_block
     RewardAmount:text_block
     RewardNote:text_block
 
@@ -315,7 +349,16 @@ car_hud := class<unique>:
     var ToastNumber:int = 0
     var BannerNumber:int = 0
     var PhoneOpen:logic = false
-    var CarNumber:int = 0
+    var NewCards:[]car_card = array{}
+    var OldCards:[]car_card = array{}
+    var NewRuns:logic = false
+    var OldRuns:logic = false
+    var NewOn:logic = false
+    var OldOn:logic = false
+    # Der Spieler traegt gerade ein Auto
+    var Holding:logic = false
+    var BannerOn:logic = false
+    var BoostCount:int = 0
     var RewardNumber:int = 0
     var LastCash:string = ""
     var LastIncome:string = ""
@@ -331,7 +374,10 @@ car_hud := class<unique>:
             UiShow(New.GoalBox, false)
             UiShow(New.ToastBox, false)
             UiShow(New.BannerBox, false)
-            UiShow(New.CarBox, false)
+            UiShow(New.NewCar.Box, false)
+            UiShow(New.OldCar.Box, false)
+            for (Row : New.BoostRows):
+                UiShow(Row.Box, false)
             UiShow(New.RewardBox, false)
             UI.AddWidget(New.Root)
             UI.AddWidget(New.ToastRoot, player_ui_slot{ZOrder := 30, InputMode := ui_input_mode.None})
@@ -349,7 +395,8 @@ car_hud := class<unique>:
         set LastGoal = ""
         # Laufende Ausblendungen gelten nicht mehr.
         set ToastNumber += 1
-        set CarNumber += 1
+        set NewCards = array{}
+        set OldCards = array{}
         set RewardNumber += 1
 
     ShowMoney(Cash:float, Income:float, LuckText:string):void =
@@ -393,7 +440,7 @@ car_hud := class<unique>:
             if (Now := View?):
                 UiShow(Now.ToastBox, false)
                 UiShow(Now.BannerBox, false)
-                UiShow(Now.CarBox, false)
+                set BannerOn = false
                 UiShow(Now.RewardBox, false)
         Arrange()
 
@@ -403,6 +450,7 @@ car_hud := class<unique>:
             set PhoneOpen = On
             if (On?, Now := View?):
                 set BannerNumber += 1
+                set BannerOn = false
                 UiShow(Now.BannerBox, false)
             Arrange()
 
@@ -415,7 +463,37 @@ car_hud := class<unique>:
             UiShow(Now.LuckBox, Free)
             UiShow(Now.PhoneBox, Free)
             UiShow(Now.HintBox, if (Free?, LastHint <> "") then true else false)
-            UiShow(Now.GoalBox, if (Free?, LastGoal <> "") then true else false)
+            # Laufen Boosts, steht das Ziel dort als eine Zeile.
+            UiShow(Now.GoalBox, if (Free?, LastGoal <> "", BoostCount = 0) then true else false)
+            UiShow(Now.BoostBox, Free)
+            ShowCards()
+
+    ShowCards():void =
+        if (Now := View?):
+            Clear := if (not Racing?, not PhoneOpen?) then true else false
+            UiShow(Now.NewCar.Box, if (Clear?, NewOn?, not BannerOn?) then true else false)
+            UiShow(Now.OldCar.Box, if (Clear?, OldOn?) then true else false)
+
+    # Nur geaenderte Zeilen werden neu geschrieben.
+    ShowBoosts(Lines:[]boost_line):void =
+        if (Now := View?):
+            for (Index -> Row : Now.BoostRows):
+                if (Line := Lines[Index]):
+                    Stamp := if (Line.Who?) then "{Line.Text} BY" else Line.Text
+                    if (Stamp <> Row.Shown):
+                        if (Row.Shown = ""):
+                            UiShow(Row.Box, true)
+                        set Row.Shown = Stamp
+                        Row.Rim.SetColor(MakeColorFromHex(Line.Tone))
+                        Row.Label.SetText(if (Who := Line.Who?) then ByText(Line.Text, Who) else CarText(Line.Text))
+                else if (Row.Shown <> ""):
+                    set Row.Shown = ""
+                    UiShow(Row.Box, false)
+            if (Lines.Length <> BoostCount):
+                set BoostCount = Lines.Length
+                Arrange()
+
+    ByText<localizes>(Line:string, Who:agent):message = "{Line}  BY {Who}"
 
     # Meldung fuer einige Sekunden, oben in der Mitte, liegt immer ueber dem Album. Eine neue ersetzt die alte sofort.
     # Im Rennen keine, sie laege auf dem Fortschritt.
@@ -449,41 +527,108 @@ car_hud := class<unique>:
             Now.BannerRim.SetColor(Tone)
             Now.BannerLine.SetText(CarText(Line))
             UiShow(Now.BannerBox, true)
+            set BannerOn = true
+            ShowCards()
             spawn{HideBanner(BannerNumber, Seconds)}
 
     HideBanner(Number:int, Seconds:float)<suspends>:void =
         Sleep(Seconds)
         if (Number = BannerNumber, Now := View?):
             UiShow(Now.BannerBox, false)
+            set BannerOn = false
+            ShowCards()
 
     HideToast(Number:int, Seconds:float)<suspends>:void =
         Sleep(Seconds)
         if (Number = ToastNumber, Now := View?):
             UiShow(Now.ToastBox, false)
 
-    # Neues Auto: grosse Karte rechts. Schon bekannte Autos bekommen nur die kurze Meldung. IncomeText wie "$215/s".
-    ShowCar(Car:int, Rarity:int, IsNew:logic, IncomeText:string):void =
-        if (Name := CarNames[Car], RarityName := RarityNames[Rarity], Hex := RarityHex[Rarity]):
-            if (IsNew?, Now := View?, Panel := UiPopupArt()[Rarity]):
-                Space := Name.Find[' '] or Name.Length
-                Make := Name.Slice[0, Space] or Name
-                Model := Name.Slice[Space + 1] or ""
-                Now.CarPanel.SetImage(Panel)
-                Now.CarPicture.SetImage(LookArt(Car * 100 + Rarity * 10))
-                Now.CarPicture.SetTint(White)
-                Now.CarMake.SetText(CarText(Make))
-                Now.CarModel.SetText(CarText(Model))
-                Now.CarIncome.SetText(CarText(IncomeText))
-                set CarNumber += 1
-                UiShow(Now.CarBox, true)
-                spawn{HideCar(CarNumber)}
-            else:
-                Toast(Name, "{RarityName}   {IncomeText}", MakeColorFromHex(Hex), 3.0)
+    # Jedes bekommene Auto wird gezeigt, mehrere nacheinander. IncomeText wie "$215/s".
+    # Neu: grosse Karte oben in der Mitte mit blinkendem Rand. Schon bekannt: kleine Karte rechts.
+    ShowCar(Key:int, IsNew:logic, IncomeText:string, Hold:logic):void =
+        if (Hold?):
+            set Holding = true
+        # Das offene Handy verdeckt die Karten, dort sagt es die Meldung.
+        if (PhoneOpen?, Name := CarNames[Quotient[Key, 100]], Rarity := Quotient[Mod[Key, 100], 10], RarityName := RarityNames[Rarity], Hex := RarityHex[Rarity]):
+            Toast(if (IsNew?) then "NEW CAR: {Name}" else Name, "{RarityName}   {IncomeText}", MakeColorFromHex(Hex), 3.0)
+        Card := car_card{Key := Key, Income := IncomeText, Hold := Hold}
+        if (IsNew?):
+            # Eine aeltere Durchsage macht Platz.
+            if (BannerOn?, Now := View?):
+                set BannerNumber += 1
+                set BannerOn = false
+                UiShow(Now.BannerBox, false)
+            if (NewCards.Length < 12):
+                set NewCards += array{Card}
+            if (not NewRuns?):
+                set NewRuns = true
+                spawn{RunCards(true)}
+        else if (not PhoneOpen? or Hold?):
+            if (OldCards.Length < 6):
+                set OldCards += array{Card}
+            if (not OldRuns?):
+                set OldRuns = true
+                spawn{RunCards(false)}
 
-    HideCar(Number:int)<suspends>:void =
-        Sleep(4.0)
-        if (Number = CarNumber, Now := View?):
-            UiShow(Now.CarBox, false)
+    # Das getragene Auto ist abgestellt.
+    EndHold():void = set Holding = false
+
+    # Zeigt eine Reihe von Karten nacheinander. Die Zeit laeuft nur, solange man die Karte auch sehen kann.
+    RunCards(IsNew:logic)<suspends>:void =
+        loop:
+            Cards := if (IsNew?) then NewCards else OldCards
+            if (Card := Cards[0], Now := View?):
+                Rest := Cards.Slice[1] or array{}
+                if (IsNew?):
+                    set NewCards = Rest
+                    FillCard(Now.NewCar, Card)
+                    set NewOn = true
+                else:
+                    set OldCards = Rest
+                    FillCard(Now.OldCar, Card)
+                    set OldOn = true
+                ShowCards()
+                var Time:float = 0.0
+                var Bright:logic = false
+                loop:
+                    Sleep(0.35)
+                    if (not PhoneOpen?, not Racing?, not IsNew? or not BannerOn?):
+                        set Time += 0.35
+                    if (IsNew?):
+                        set Bright = if (Bright?) then false else true
+                        Now.NewCar.Rim.SetColor(if (Bright?) then White else Gold)
+                    More := if (IsNew?) then NewCards.Length else OldCards.Length
+                    Enough := if (IsNew?, More > 0) then 3.0 else if (IsNew?) then 6.0 else if (More > 0) then 1.7 else 4.0
+                    Stay := if (Card.Hold?, Holding?, More = 0) then true else false
+                    if (not View? or (Time >= Enough, not Stay?)):
+                        break
+                if (IsNew?):
+                    set NewOn = false
+                else:
+                    set OldOn = false
+                ShowCards()
+            else:
+                break
+        if (IsNew?):
+            set NewRuns = false
+        else:
+            set OldRuns = false
+
+    FillCard(Page:car_view, Card:car_card):void =
+        if (Name := CarNames[Quotient[Card.Key, 100]], Rarity := Quotient[Mod[Card.Key, 100], 10], RarityName := RarityNames[Rarity], Hex := RarityHex[Rarity]):
+            Page.Picture.SetImage(LookArt(Card.Key))
+            Page.Income.SetText(CarText(Card.Income))
+            if (Panel := Page.Panel?, Image := UiPopupArt()[Rarity]):
+                Space := Name.Find[' '] or Name.Length
+                Panel.SetImage(Image)
+                Page.Make.SetText(CarText(Name.Slice[0, Space] or Name))
+                Page.Model.SetText(CarText(Name.Slice[Space + 1] or ""))
+            else:
+                LevelName := MergeNames[Mod[Card.Key, 10]] or ""
+                Page.Rim.SetColor(MakeColorFromHex(Hex))
+                Page.Make.SetText(CarText(Name))
+                Page.Model.SetText(CarText(if (LevelName = "") then RarityName else "{LevelName} {RarityName}"))
+                Page.Model.SetTextColor(MakeColorFromHex(PhoneTone(Hex)))
 
     # Geschenk, Tagesbelohnung, Rennpreis. Amount wie "+$25K", Note hoechstens 7 Zeichen ("DAY 12") oder leer.
     ShowReward(Amount:string, Note:string):void =
@@ -556,18 +701,20 @@ car_hud := class<unique>:
         NewBannerBox := UiCard(NewBigRim, NewBigStack, 48.0, 22.0)
         NewPhoneBox := UiPhoneHint(PhoneKeyText)
 
-        NewPanel := UiPicture(CarArt.Textures.T_hud_popup_car_common, 552.0, 338.0)
-        NewPicture := UiPicture(CarArt.Textures.T_car_gulf_common, 218.0, 164.0)
-        NewMake := UiLabel("", 20.0, Pale)
-        NewModel := UiLabel("", 23.0, White)
-        NewCarIncome := UiLabel("", 24.0, Green)
-        NewCarBox := canvas:
-            Slots := array:
-                UiArea(NewPanel, 0.0, 0.0, 552.0 * S, 338.0 * S)
-                UiImage(NewPicture, 38.0 * S, 118.0 * S, 218.0 * S, 164.0 * S)
-                UiText(NewMake, 399.0 * S, 134.0 * S, 0.5)
-                UiText(NewModel, 399.0 * S, 190.0 * S, 0.5)
-                UiText(NewCarIncome, 399.0 * S, 256.0 * S, 0.5)
+        NewCarView := MakeNewCar()
+        OldCarView := MakeOldCar()
+        NewBoostRows := for (Number := 1..UiBoostMost):
+            RowRim := UiFill(MakeColorFromHex("4C83FF"), 1.0)
+            RowLabel := UiLabel("", 18.0, White)
+            RowBox := overlay:
+                Slots := array:
+                    UiLayer(RowRim, 0.0)
+                    UiLayer(UiFill(MakeColorFromHex("0E1A4A"), 1.0), 2.0)
+                    overlay_slot{Widget := RowLabel, HorizontalAlignment := horizontal_alignment.Center, VerticalAlignment := vertical_alignment.Center, Padding := margin{Left := 10.0, Top := 1.0, Right := 10.0, Bottom := 2.0}}
+            boost_row{Box := RowBox, Rim := RowRim, Label := RowLabel}
+        NewBoostBox := canvas:
+            Slots := for (Index -> Row : NewBoostRows):
+                UiFree(Row.Box, 0.0, 0.0, 0.0, UiBoostStep * Index, 0.0, 0.0)
         NewAmount := UiLabel("", 30.0, Pale)
         NewNote := UiLabel("", 20.0, White)
         NewRewardBox := canvas:
@@ -584,11 +731,12 @@ car_hud := class<unique>:
                 UiPinned(NewGoalBox, 0.0, 0.0, UiLeft, 290.0, 420.0, 136.0)
                 UiPinned(NewPhoneBox, 0.0, 0.5, UiLeft, -60.0, 120.0, 150.0)
                 UiPinned(NewHintBox, 0.5, 1.0, -0.5 * HintW, -UiHintUp, HintW, HintH)
-                UiPinned(NewCarBox, 1.0, 0.0, -UiPopupRight - 552.0 * S, UiPopupTop, 552.0 * S, 338.0 * S)
+                UiPinned(NewBoostBox, 0.0, 0.0, UiLeft, UiBoostTop, 700.0, UiBoostStep * UiBoostMost)
+                UiPinned(OldCarView.Box, 1.0, 0.0, -UiPopupRight - 442.0, UiPopupTop, 442.0, 158.0)
                 UiPinned(NewRewardBox, 1.0, 0.0, -UiPopupRight - 552.0 * S, UiPopupTop + 344.0 * S, 552.0 * S, 180.0 * S)
         hud_view:
             Root := NewRoot
-            ToastRoot := canvas{Slots := array{UiFree(NewToastBox, 0.5, 0.0, 0.0, UiTop, 0.5, 0.0), UiOnTop(UiFree(NewBannerBox, 0.5, 0.0, 0.0, 200.0, 0.5, 0.0), 5)}}
+            ToastRoot := canvas{Slots := array{UiFree(NewToastBox, 0.5, 0.0, 0.0, UiTop, 0.5, 0.0), UiOnTop(UiFree(NewBannerBox, 0.5, 0.0, 0.0, 200.0, 0.5, 0.0), 5), UiPinned(NewCarView.Box, 0.5, 0.0, -0.5 * (552.0 * UiNewScale + 2.0 * UiNewEdge), UiNewTop, 552.0 * UiNewScale + 2.0 * UiNewEdge, 338.0 * UiNewScale + 2.0 * UiNewEdge)}}
             MoneyBox := NewMoneyBox
             IncomeBox := NewIncomeBox
             LuckBox := NewLuckBox
@@ -602,7 +750,10 @@ car_hud := class<unique>:
             BannerTitle := NewBigTitle
             BannerLine := NewBigLine
             PhoneBox := NewPhoneBox
-            CarBox := NewCarBox
+            NewCar := NewCarView
+            OldCar := OldCarView
+            BoostBox := NewBoostBox
+            BoostRows := NewBoostRows
             RewardBox := NewRewardBox
             Cash := NewCash
             Income := NewIncome
@@ -611,13 +762,51 @@ car_hud := class<unique>:
             ToastRim := NewRim
             ToastTitle := NewTitle
             ToastLine := NewLine
-            CarPanel := NewPanel
-            CarPicture := NewPicture
-            CarMake := NewMake
-            CarModel := NewModel
-            CarIncome := NewCarIncome
             RewardAmount := NewAmount
             RewardNote := NewNote
+
+    # Rahmen wie bei der Durchsage zum Konvoi, darin die Karte NEW CAR!
+    MakeNewCar():car_view =
+        S := UiNewScale
+        E := UiNewEdge
+        W := 552.0 * S + 2.0 * E
+        H := 338.0 * S + 2.0 * E
+        NewRim := UiFill(Gold, 1.0)
+        NewPanel := UiPicture(CarArt.Textures.T_hud_popup_car_common, 552.0, 338.0)
+        NewPicture := UiPicture(CarArt.Textures.T_car_gulf_common, 218.0, 164.0)
+        NewMake := UiLabel("", 23.0, Pale)
+        NewModel := UiLabel("", 26.0, White)
+        NewIncome := UiLabel("", 27.0, Green)
+        NewBox := canvas:
+            Slots := array:
+                UiArea(UiFill(MakeColorFromHex("0B1A3C"), 1.0), 0.0, 0.0, W, H)
+                UiTile(NewRim, 3.0, 3.0, W - 6.0, H - 6.0)
+                UiImage(UiFill(MakeColorFromHex("14296B"), 1.0), 10.0, 10.0, W - 20.0, H - 20.0)
+                UiBadge(NewPanel, E, E, 552.0 * S, 338.0 * S)
+                UiOnTop(UiArea(NewPicture, E + 38.0 * S, E + 118.0 * S, 218.0 * S, 164.0 * S), 4)
+                UiText(NewMake, E + 399.0 * S, E + 134.0 * S, 0.5)
+                UiText(NewModel, E + 399.0 * S, E + 190.0 * S, 0.5)
+                UiText(NewIncome, E + 399.0 * S, E + 256.0 * S, 0.5)
+        car_view{Box := NewBox, Rim := NewRim, Panel := option{NewPanel}, Picture := NewPicture, Make := NewMake, Model := NewModel, Income := NewIncome}
+
+    # 442 x 158, rechts wie bisher
+    MakeOldCar():car_view =
+        NewRim := UiFill(White, 1.0)
+        NewPicture := UiPicture(CarArt.Textures.T_car_gulf_common, 160.0, 120.0)
+        NewMake := UiLabel("", 20.0, White)
+        NewModel := UiLabel("", 20.0, White)
+        NewIncome := UiLabel("", 22.0, Green)
+        NewBox := canvas:
+            Slots := array:
+                UiArea(UiFill(MakeColorFromHex("0B1A3C"), 1.0), 0.0, 0.0, 442.0, 158.0)
+                UiTile(NewRim, 3.0, 3.0, 436.0, 152.0)
+                UiImage(UiFill(MakeColorFromHex("14296B"), 1.0), 7.0, 7.0, 428.0, 144.0)
+                UiBadge(NewPicture, 12.0, 19.0, 160.0, 120.0)
+                UiText(UiLabel("YOU GOT", 18.0, Pale), 180.0, 30.0, 0.0)
+                UiText(NewMake, 180.0, 62.0, 0.0)
+                UiText(NewModel, 180.0, 95.0, 0.0)
+                UiText(NewIncome, 180.0, 128.0, 0.0)
+        car_view{Box := NewBox, Rim := NewRim, Panel := false, Picture := NewPicture, Make := NewMake, Model := NewModel, Income := NewIncome}
 
     # ------------------------------------------------------------------------ Album
 

@@ -228,13 +228,7 @@ DressContainer(Prop:creative_prop, Offer:int):void =
 # Bilder der Schilder, die je nach Zustand wechseln
 sign_kind := enum{GarageEmpty, GarageCountdown, GarageReady, GarageLocked, GaragePrice, AutoOn, AutoOff}
 
+# Je Bild ein eigenes Modell, alle mit demselben Material (Sammelbild T_sign_atlas). SetMaterial ging beim Spieler manchmal verloren,
+# dann stand dort das Standardbild des Materials: AUTO PULL OFF auf einer Garage oder der Golf am Werbeplatz.
 SignFace(Prop:creative_prop, Kind:sign_kind):void =
-    Picture:material = case (Kind):
-        sign_kind.GarageEmpty => CarArt.Materials.MI_sign_garage_empty{}
-        sign_kind.GarageCountdown => CarArt.Materials.MI_sign_garage_countdown{}
-        sign_kind.GarageReady => CarArt.Materials.MI_sign_garage_ready{}
-        sign_kind.GarageLocked => CarArt.Materials.MI_sign_garage_locked{}
-        sign_kind.GaragePrice => CarArt.Materials.MI_sign_garage_price{}
-        sign_kind.AutoOn => CarArt.Materials.MI_sign_auto_pull_on{}
-        sign_kind.AutoOff => CarArt.Materials.MI_sign_auto_pull_off{}
-    Prop.SetMaterial(Picture, ?Index := 0)
+    Prop.SetMesh(SignBoard(Kind))
