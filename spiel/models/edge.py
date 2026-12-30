@@ -205,10 +205,26 @@ def haus(m,x,y,w,d,h,c,fl=380,bh=180,ch=60,z0=330,roof="white",slot="Pal",slit=F
     m.octo(x,y,G0,w,d,h-G0,c,ch,slot=slot); S=[(Face(m,(x,y+s*d/2,0),90*s),w) for s in(-1,1)]+[(Face(m,(x+s*w/2,y,0),0 if s>0 else 180),d) for s in(-1,1)]
     for F,W in S:
         if slit: k=max(2,int(W//400)); [F.rect((i-(k-1)/2)*W*.86/k-90,z0,(i-(k-1)/2)*W*.86/k+90,h-190,"glass",18) for i in range(k)]
-        else: [F.rect(-W/2+ch+30,z0+i*fl,W/2-ch-30,z0+i*fl+bh,"glass",18) for i in range(max(1,int((h-z0-60)//fl)))]
-    m.octo(x,y,h-20,w+50,d+50,56,roof,ch)
+        else:
+            q=random.Random(int(x+y+W)); a0,a1=-W/2+ch+30,W/2-ch-30; n=max(3,int((a1-a0)//230)); g=(a1-a0)/n; K=max(1,int((h-z0-60)//fl))
+            for i in range(K):
+                z=z0+i*fl; F.rect(a0-14,z-26,a1+14,z-8,"white",30); F.rect(a0,z,a1,z+bh,"glass",18)
+                for k in range(n):
+                    u=a0+k*g
+                    if q.random()<.22: F.rect(u+16,z+8,u+g-16,z+bh-8,"yellow",26)
+                    else: F.poly([(u+g*.22,z+20),(u+g*.36,z+20),(u+g*.56,z+bh-20),(u+g*.42,z+bh-20)],"plate2",26)
+                    if k: F.rect(u-13,z,u+13,z+bh,c if slot=="Pal" else "white",36)
+            F.rect(-95,0,95,210,"white",24); F.rect(-75,0,75,190,"ink",32); F.rect(-6,0,6,190,"white",40)
+    m.octo(x,y,h-20,w+50,d+50,56,roof,ch); m.octo(x,y,h-110,w+24,d+24,34,"white",ch)
+def dach(m,x,y,z,w,d,r):
+    # Dachaufbauten: Bruestung, Klimageraete, Wassertank, Antenne
+    for sx in(-1,1): m.box(x+sx*(w/2-20),y,z,40,d,70,"white",bottom=False); m.box(x,y+sx*(d/2-20),z,w-80,40,70,"white",bottom=False)
+    for k in range(3):
+        X,Y=x+r.uniform(-.3,.3)*w,y+(k-1)*d*.3; m.box(X,Y,z,170,130,110,"concrete",bottom=False); m.lathe(X,Y,z+110,[(50,0),(50,16)],lambda k,i:("steel" if k<1 else "ink","Pal"),8)
+    X,Y=x+r.choice((-1,1))*w*.27,y; m.box(X,Y,z,20,20,150,"ink",bottom=False); m.lathe(X,Y,z+120,[(95,0),(95,180),(110,180),(8,250)],"rust",9)
+    m.lathe(x-w*.1,y+d*.2,z,[(10,0),(5,420)],"steel",5); m.lathe(x-w*.1,y+d*.2,z+415,[(20,0),(20,34)],"Lred",5)
 def cityA():
-    m=M()
+    m=M(); rd=random.Random(5)
     haus(m,-3900,0,1150,1300,2500,"cream",roof="red"); m.lathe(-3900,150,2530,[(190,0),(190,300),(235,300),(0,460)],lambda k,i:("rust" if k<1 else "white","Pal"),10)  # Wasserturm
     haus(m,-2500,200,1300,1500,3700,"blue",slot="Paint",slit=True); m.octo(-2500,200,3730,800,950,420,"white",60); m.lathe(-2500,200,4148,[(22,0),(14,700)],"steel",6); m.lathe(-2500,200,4840,[(40,0),(40,60)],"Lred",6)
     # runder Turm mit Baendern und Kuppel
@@ -225,7 +241,17 @@ def cityA():
     haus(m,3850,150,1350,1400,2900,"pink",roof="teal"); m.octo(3850,250,2930,700,600,260,"white",60)
     # niedrige Haeuser und Baeume davor und dahinter
     for x,y,w,h,c,k in((-3200,-1250,1150,760,"teal","white"),(-1750,-1300,900,620,"yellow","rust"),(1650,-1250,1250,700,"red","white"),(3050,-1300,900,900,"sky","white"),(-2300,1450,1500,800,"orange","white"),(2300,1450,1700,700,"teal","white")):
-        s=-1 if y<0 else 1; m.octo(x,y,G0,w,700,h-G0,c,30); m.octo(x,y,h-6,w+50,750,36,k,30); F=Face(m,(x,y+s*350,0),90*s); F.rect(-w/2+70,120,w/2-70,h*.42,"glass",9); F.rect(-w/2+70,h*.55,w/2-70,h*.78,"glass",9)
+        s=-1 if y<0 else 1; m.octo(x,y,G0,w,700,h-G0,c,30); m.octo(x,y,h-6,w+50,750,36,k,30); F=Face(m,(x,y+s*350,0),90*s); n=max(3,int(w//260)); g=(w-120)/n
+        for i in range(n):
+            u=-w/2+60+i*g
+            if i==n//2: F.rect(u+30,0,u+g-30,250,"white",8); F.rect(u+45,0,u+g-45,235,"ink",15)
+            else: F.rect(u+20,95,u+g-20,h*.42+10,"white",8); F.rect(u+32,107,u+g-32,h*.42-2,"yellow" if i%3==0 else "glass",15); F.poly([(u+60,125),(u+90,125),(u+130,h*.42-20),(u+100,h*.42-20)],"plate2",21)
+            F.rect(u+30,h*.55-12,u+g-30,h*.8+12,"white",8); F.rect(u+42,h*.55,u+g-42,h*.8,"glass" if (i+int(x))%2 else "yellow",15)
+            c2=("red","orange","blue")[int(abs(x))%3] if i%2 else "white"; m.hull([[F.P(u+a,h*.46+b,e) for a,b,e in((0,30,4),(g,30,4),(g,-20,110),(0,-20,110))],[F.P(u+a,h*.46+b,e) for a,b,e in((0,18,4),(g,18,4),(g,-32,110),(0,-32,110))]],c2)
+        m.box(x-w*.25,y,h+28,170,130,100,"concrete",bottom=False); m.box(x+w*.2,y,h+28,110,110,150,"steel",bottom=False)
+    for x,y,z,w,d in((-3900,-300,2530,1050,500),(3850,150,2930,1250,1300)): dach(m,x,y,z+6,w,d,rd) if z<2600 else None
+    for x,y,z in((-2650,100,4150),(-2350,330,4150),(3750,150,3190),(3980,330,3190)): m.box(x,y,z,170,130,110,"concrete",bottom=False); m.lathe(x,y,z+110,[(50,0),(50,16)],lambda k,i:("steel" if k<1 else "ink","Pal"),8)
+    for a in range(4): t=math.radians(45+90*a); m.beam((-950+640*math.cos(t),-100+640*math.sin(t),2975),(-950+640*math.cos(t),-100+640*math.sin(t),3120),14,14,"white")
     for x,y in((-4150,-1250),(-2400,-1500),(200,-1350),(2350,-1500),(4000,-1350),(-3800,1500),(-600,1400),(3900,1450)): tree(m,x,y,G0,560,250,n=7)
     return m
 # ---------- 6 Stadt hinten: helle, sehr hohe Tuerme, 15000 breit
@@ -234,6 +260,15 @@ def cityB():
     for x,y,w,d,h,c,k,g in((-6600,0,1900,1700,5200,"concrete",5,"plate"),(-4300,500,1700,1700,8200,"steel",7,"plate2"),(-2300,-300,1500,1500,6100,"white",6,"plate"),(2100,300,1800,1600,9300,"concrete",8,"plate2"),(4200,-300,1700,1500,6600,"steel",6,"plate2"),(6500,300,2000,1700,7600,"white",6,"plate")):
         m.octo(x,y,G0,w,d,h-G0,c,180,top="white"); f=(h-900)/k
         for i in range(k): m.band(x,y,600+i*f,w+60,d-400,f*.5,g); m.band(x,y,600+i*f,w-400,d+60,f*.5,g)
+        for s_ in(-1,1):
+            for F,W in((Face(m,(x,y+s_*(d+60)/2,0),90*s_),w-400),(Face(m,(x+s_*(w+60)/2,y,0),0 if s_>0 else 180),d-400)):
+                n=max(3,int(W//330)); q=random.Random(int(x+W+s_))
+                for i in range(k):
+                    z=600+i*f
+                    for j in range(1,n): F.rect(-W/2+W*j/n-22,z,-W/2+W*j/n+22,z+f*.5,"white",40)
+                    for j in range(n):
+                        if q.random()<.3: F.rect(-W/2+W*j/n+50,z+f*.06,-W/2+W*(j+1)/n-50,z+f*.44,"sky" if q.random()<.6 else "yellow",30)
+        if h<8000 and x!=4200: m.box(x+w*.22,y+d*.2,h-10,330,300,230,"concrete",bottom=False); m.box(x-w*.25,y-d*.2,h-10,220,260,150,"steel",bottom=False)
     m.octo(-4300,500,8190,1100,1100,900,"white",120); m.lathe(-4300,500,9080,[(50,0),(16,1500)],"steel",6); m.frus(2100,300,9290,1500,1300,60,60,1700,"plate2",bottom=False); m.octo(4200,-300,6590,1100,900,500,"sky",100); m.lathe(6500,300,7590,[(700,0),(560,300),(0,480)],"sky",12)
     return m
 # ---------- 7 Tribuene, Vorderseite +x, 4000 breit

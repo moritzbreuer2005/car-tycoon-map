@@ -2,6 +2,7 @@
 # Look: sonnige Rennstrecke am Hafen (Kran, Container, Palmen, Wimpel). Ebenen am Boden: Platten -2, Asphalt 0, Farbe 2, nie naeher als 2 cm.
 from geo import *
 import json
+from cars import word
 GAR=[450+460*i for i in range(6)]; GY=2300
 BTN=dict(Truck=(500,-1350),Luck=(900,-1350),Pull=(1300,-1350),Buy=(1700,-1350),Auto=(2100,-1350),Rebirth=(2650,-1350),Album=(330,-900),Gift=(330,1250),Track=(3050,1350),Seats=(3050,-1500))
 BCOL=dict(Truck="orange",Luck="lime",Pull="red",Buy="green",Auto="pink",Rebirth="purple",Album="blue",Gift="Lgold",Track="red",Seats="blue")
@@ -405,17 +406,44 @@ def stand():
     for k in range(4): y=-330+k*165+41; m.face([(6,y,458),(6,y+82,458),(338,y+82,518),(338,y,518)],"red",(0,0,1))
     for s in(-1,1): m.box(26,s*312,82,16,16,362,"white")
     return m
+def conends(m,mark=True,bars="steel",flat=106,front=216):
+    # Tueren mit vier Riegelstangen, Griffen, Scharnieren und Schildern; Vorderseite +x, Masse des Containers
+    F=Wa(m,front+4,0,0,0)
+    F.b(-3,22,3,206,"ink",3)
+    for a in(-76,-26,26,76):
+        F.b(a-4,24,a+4,204,bars,9)
+        for z in(34,84,142,192): F.b(a-9,z-5,a+9,z+5,"ink",12)
+        F.b(a-3,100,a+27 if a<0 else a+3,108,bars,14) if a<0 else F.b(a-27,100,a+3,108,bars,14)
+    for sg in(-1,1):
+        for z in(40,90,140,186): F.b(sg*93-7,z-8,sg*93+7,z+8,"ink",10)
+    if mark:
+        F.b(-66,152,-36,178,"white",7); [F.q(-62,157+k*6,-42-k*3,160+k*6,"ink",8.5) for k in range(3)]
+        F.b(36,150,66,178,"yellow",7); m.face([F.p(a,z,8.5) for a,z in((40,154),(62,154),(51,174))],"ink",F.n)
+def corners(m,L=211,B=106):
+    # acht Eckbeschlaege mit Loch
+    for ex in(-1,1):
+        for ey in(-1,1):
+            for z in(0,206):
+                x,y=ex*(L-2),ey*(B-2); m.box(x,y,z,28,28,25,"steel",top="steel"); Wa(m,x+ex*14,y,z,0 if ex>0 else 180).q(-6,7,6,18,"black",1.2); Wa(m,x,y+ey*14,z,90*ey).q(-7,7,7,18,"black",1.2)
 def container():
-    # 440 x 230 x 230, Ursprung unten Mitte. Lack = Seltenheit, Streifen = Serie
-    m=M(); P="Paint"; T="Trim"; m.frus(0,0,8,424,212,424,212,216,"white",slot=P)
+    # 440 x 230 x 230, Ursprung unten Mitte. Lack = Seltenheit, Streifen = Serie. Tueren vorn (+x), hinten das grosse Fragezeichen
+    m=M(); P="Paint"; T="Trim"; m.frus(0,0,8,424,212,424,212,214,"white",slot=P)
     for s in(-1,1):
-        wave(m,0,s*106,22,396,190,s,"white",0,8,7,P); m.box(0,s*113,84,300,8,64,"white",slot=T)
-        for e in(-1,1): m.box(e*209,s*104,0,22,22,230,"ink")
-        m.box(0,s*106,2,396,16,18,"ink"); m.box(0,s*106,210,396,16,16,"ink")
-    for e in(-1,1): m.box(e*211,0,3,14,186,16,"ink"); m.box(e*211,0,209,14,186,16,"ink")
-    wave(m,-212,0,20,186,188,1,"white",90,4,6,P)
-    for y in(-48,48): m.rbox(216,y,22,8,88,184,"white",4,slot=P); [m.lathe(222,y+q*20,26,[(4,0),(4,176)],"steel",6) for q in(-1,1)]; m.box(224,y,100,8,54,10,"steel")
-    m.rbox(0,0,222,240,190,6,"white",3,slot=T,bottom=False); return m
+        wave(m,0,s*106,22,396,190,s,"white",0,11,8,P); W=Wa(m,0,s*106,0,90*s)
+        W.b(-154,78,154,150,"ink",11.5); W.b(-148,84,148,144,"white",14,slot=T); W.text("UNCLE GUS",0,114,34,"white",16,.26)
+        W.b(96,172,184,198,"white",11); W.text("GUS 13",140,185,15,"ink",13,.22); W.b(-184,168,-140,200,"yellow",11); m.face([W.p(a,z,12.5) for a,z in((-178,172),(-146,172),(-162,196))],"ink",W.n)
+        for k in range(12): a=-192+k*32; W.q(a+3,24,a+17,40,"ink" if k%2 else "yellow",10.5,14)
+        for e in(-1,1): m.box(e*209,s*104,22,22,22,186,"ink",bottom=False)
+        m.box(0,s*106,2,392,16,18,"ink"); m.box(0,s*106,210,392,16,16,"ink")
+        for a in(-62,62): W.q(a-22,5,a+22,17,"black",9.5); W.b(a-26,3,a-22,19,"steel",10); W.b(a+22,3,a+26,19,"steel",10)
+        for k in range(9): W.b(-164+k*41-2.5,215,-164+k*41+2.5,221,"steel",10)
+    for e in(-1,1): m.box(e*211,0,3,14,184,16,"ink"); m.box(e*211,0,209,14,184,16,"ink")
+    corners(m)
+    wave(m,-212,0,20,186,188,1,"white",90,5,5,P); B=Wa(m,-212,0,0,180); B.disc(0,114,66,"ink",7,20); B.disc(0,114,60,"white",8.5,20,0) if 0 else m.face([B.p(60*math.cos(t),114+60*math.sin(t),8.8) for t in(2*math.pi*i/20 for i in range(20))],"white",B.n,T); B.text("?",0,114,82,"white",10.6,.34)
+    for y in(-48,48): m.rbox(214,y,22,8,88,184,"white",4,slot=P)
+    conends(m,front=214)
+    for x in(-190,-160,-130,130,160,190): m.box(x,0,221,14,196,5,"white",slot=P,bottom=False)
+    m.rbox(0,0,221,240,190,7,"white",3,slot=T,bottom=False); m.face([(a*.9,b*.9,229.5) for a,b in((-60,-50),(20,-50),(20,-80),(90,0),(20,80),(20,50),(-60,50))],"white",(0,0,1)); return m
 def lock():
     m=M()
     for s in(-1,1): m.lathe(s*150,0,0,[(32,0,"yellow"),(32,14,"yellow"),(13,24,"yellow"),(13,232,"white")],"white",10)
@@ -585,6 +613,79 @@ def lobby():
     m.box(0,284,575,620,50,96,"ink")
     for k in range(5): m.cyl(-240+k*120,254,623,38,6,"Lred","y",12)
     return m
+# ---- Feine Teile auf senkrechten Waenden. Wa = Wand mit Mitte o und Blickrichtung yaw; a = nach rechts (vom Betrachter), z = hoch, d = Abstand vor der Wand
+class Wa:
+    def __init__(s,m,x,y,z,yaw,slot="Pal"): r=math.radians(yaw); s.m=m; s.o=(x,y,z); s.n=(round(math.cos(r),6),round(math.sin(r),6),0); s.u=(s.n[1],-s.n[0],0); s.sl=slot
+    def p(s,a,z,d): return (s.o[0]+s.u[0]*a+s.n[0]*d,s.o[1]+s.u[1]*a+s.n[1]*d,s.o[2]+z)
+    def q(s,a0,z0,a1,z1,c,d=1,sk=0,slot=None): s.m.face([s.p(a0,z0,d),s.p(a1,z0,d),s.p(a1+sk,z1,d),s.p(a0+sk,z1,d)],c,s.n,slot or s.sl)
+    def b(s,a0,z0,a1,z1,c,d=6,top=None,d0=0,slot=None):
+        # Leiste, die d vor der Wand steht (ohne Rueckseite)
+        F=[s.p(*q,d) for q in((a0,z0),(a1,z0),(a1,z1),(a0,z1))]; B=[s.p(*q,d0) for q in((a0,z0),(a1,z0),(a1,z1),(a0,z1))]; sl=slot or s.sl; s.m.face(F,c,s.n,sl); N=[(0,0,-1),tuple(s.u),(0,0,1),tuple(-v for v in s.u)]
+        for i in range(4): j=(i+1)%4; s.m.face([F[i],F[j],B[j],B[i]],(top or c) if i==2 else c,N[i],sl)
+    def disc(s,a,z,r,c,d=1,n=14,r0=0): 
+        P=[(a+r*math.cos(t),z+r*math.sin(t)) for t in(2*math.pi*(i+.5)/n for i in range(n))]
+        if not r0: s.m.face([s.p(x,y,d) for x,y in P],c,s.n)
+        else:
+            Q=[(a+(x-a)*r0/r,z+(y-z)*r0/r) for x,y in P]
+            for i in range(n): j=(i+1)%n; s.m.quad(s.p(*P[i],d),s.p(*P[j],d),s.p(*Q[j],d),s.p(*Q[i],d),c,s.n)
+    def text(s,t,a,z,h,c,d=2,w=.24): 
+        word(s.m,t,s.p(a,z,d),s.u,(0,0,1),h,c,s.n,w)
+    def win(s,a,z,w,h,fr="white",lit=False,cols=2,rows=1,sill=True,awn=None):
+        # Fenster mit Rahmen, Sprossen, Spiegelung und Fensterbank
+        s.b(a-w/2-9,z-9,a+w/2+9,z+h+9,fr,5); s.q(a-w/2,z,a+w/2,z+h,"yellow" if lit else "glass",6.5)
+        s.q(a-w*.34,z+h*.12,a-w*.2,z+h*.12+h*.7,"cream" if lit else "plate2",8,w*.16)
+        for i in range(1,cols): x=a-w/2+w*i/cols; s.q(x-3.5,z,x+3.5,z+h,fr,9.5)
+        for i in range(1,rows): y=z+h*i/rows; s.q(a-w/2,y-3.5,a+w/2,y+3.5,fr,9.8)
+        if sill: s.b(a-w/2-16,z-20,a+w/2+16,z-9,"concrete",18)
+        if awn:
+            n=5
+            for i in range(n): x0,x1=a-w/2-14+(w+28)*i/n,a-w/2-14+(w+28)*(i+1)/n; c=awn if i%2==0 else "white"; F=[s.p(x0,z+h+34,2),s.p(x1,z+h+34,2),s.p(x1,z+h-6,70),s.p(x0,z+h-6,70)]; s.m.face(F,c,(s.n[0]*.4,s.n[1]*.4,1)); s.m.face([s.p(x0,z+h-6,70),s.p(x1,z+h-6,70),s.p(x1,z+h-22,70),s.p(x0,z+h-22,70)],c,s.n)
+    def door(s,a,z,w,h,c="red",fr="white",steps=True):
+        s.b(a-w/2-12,z,a+w/2+12,z+h+12,fr,7); s.q(a-w/2,z,a+w/2,z+h,c,8.5)
+        for k in(-1,1) if w>130 else (0,): x=a+k*w/4; q=w/2*.62 if k else w*.62; s.q(x-q/2,z+h*.42,x+q/2,z+h*.9,"glass",10); s.q(x-q*.22,z+h*.47,x-q*.02,z+h*.85,"plate2",11.5,q*.12); s.b(x-q/2,z+h*.1,x+q/2,z+h*.32,c,12); s.b(x+(-k or 1)*q*.36-3,z+h*.34,x+(-k or 1)*q*.36+3,z+h*.44,"gold",17)
+        if w>130: s.q(a-2,z,a+2,z+h,"ink",10.5)
+        if steps: s.b(a-w/2-30,z-2,a+w/2+30,z+12,"concrete",60); s.b(a-w/2-20,z+12,a+w/2+20,z+22,"white",34)
+    def lamp(s,a,z,c="Lwhite"): s.b(a-5,z,a+5,z+10,"ink",26); s.b(a-13,z-16,a+13,z+1,"ink",40,d0=12); s.q(a-10,z-13,a+10,z-3,c,41.5)
+    def pipe(s,a,z0,z1,c="steel"): s.b(a-7,z0,a+7,z1,c,15); [s.b(a-11,z0+(z1-z0)*k-5,a+11,z0+(z1-z0)*k+5,"dark",17) for k in(.12,.5,.88)]
+    def vent(s,a,z,w,h,c="steel"): s.b(a-w/2,z,a+w/2,z+h,c,11); s.q(a-w/2+6,z+6,a+w/2-6,z+h-6,"ink",12.5); [s.b(a-w/2+6,z+h*(k+1)/5-3,a+w/2-6,z+h*(k+1)/5+3,c,16,d0=12) for k in range(4)]
+def aircon(m,x,y,z,yaw=0,k=1):
+    # Klimageraet mit Ventilator oben und Lamellen
+    m.box(x,y,z,130*k,100*k,74*k,"concrete",yaw,bottom=False); m.box(x,y,z+74*k,138*k,108*k,8*k,"steel",yaw); m.lathe(x,y,z+82*k,[(40*k,0),(40*k,9*k),(32*k,9*k)],"steel",12,top="ink")
+    for j in range(4): a=math.pi/2*j+.4; m.face([(x+math.cos(a+e)*r*k,y+math.sin(a+e)*r*k,z+93*k) for r,e in((6,-.8),(29,-.28),(29,.28),(6,.8))],"concrete",(0,0,1))
+    for g in(0,90,180,270):
+        r=math.radians(g+yaw); w,d=(100,65) if g%180==0 else (130,50); F=Wa(m,x+math.cos(r)*d*k,y+math.sin(r)*d*k,z,g+yaw); [F.q(-w*.36*k,(14+q*14)*k,w*.36*k,(20+q*14)*k,"plate2",1.5) for q in range(4)]
+def tank(m,x,y,z,r=70,h=150,c="rust"):
+    # Wassertank auf Beinen
+    for a in range(4): t=math.radians(45+90*a); m.beam((x+math.cos(t)*r*.8,y+math.sin(t)*r*.8,z),(x+math.cos(t)*r*.6,y+math.sin(t)*r*.6,z+72),9,9,"ink")
+    m.lathe(x,y,z+70,[(r*1.05,0,"ink"),(r*1.05,8,"ink"),(r,8,c),(r,h*.33,c),(r*1.03,h*.33,"steel"),(r*1.03,h*.4,"steel"),(r,h*.4,c),(r,h*.75,c),(r*1.03,h*.75,"steel"),(r*1.03,h*.82,"steel"),(r,h*.82,c),(r,h,c),(r*1.12,h,"steel"),(8,h+42,"steel")],c,12)
+def chimney(m,x,y,z,h=90,r=15): m.lathe(x,y,z,[(r*1.5,0),(r*1.5,10),(r,10),(r,h),(r*1.8,h),(r*1.8,h+8),(3,h+26)],"steel",9)
+def dish(m,x,y,z): m.lathe(x,y,z,[(5,0),(5,60)],"steel",6); m.lathe(x,y-4,z+66,[(8,0),(30,-10),(40,-24)],"white",12,"y",top=False); m.lathe(x,y-4,z+66,[(40,-24),(28,-12),(4,-4)],"concrete",12,"y",top=False); m.beam((x,y-4,z+66),(x,y-38,z+72),4,4,"ink")
+def parapet(m,x0,y0,x1,y1,z,c="white",h=34,t=22): 
+    for a in((x0,y0,x1,y0+t),(x0,y1-t,x1,y1),(x0,y0+t,x0+t,y1-t),(x1-t,y0+t,x1,y1-t)): m.box((a[0]+a[2])/2,(a[1]+a[3])/2,z,a[2]-a[0],a[3]-a[1],h,c,bottom=False)
+def sides(m,w,h,wall,n=3,d=900,z0=110,wh=(130,150),lits=(1,),fr="white",band="white",pil=None):
+    # Seiten und Rueckwand eines Hauses: Sockel, Pfeiler, Fenster, Rohre, Luefter
+    for yaw,x,y,L in((180,-w/2,d/2,d),(0,w/2,d/2,d),(90,0,d,w)):
+        F=Wa(m,x,y,0,yaw); F.b(-L/2,4,L/2,46,"dark",9); F.b(-L/2,h*.60+70,L/2,h*.60+86,band,8) if h>400 else None
+        for k in range(n+1): a=-L/2+16+(L-32)*k/n; F.b(a-15,46,a+15,h,pil or band,13)
+        for k in range(n):
+            a=-L/2+16+(L-32)*(k+.5)/n
+            if yaw==90 and k==n//2: F.door(a,4,110,220,"dark",fr,False); F.lamp(a,262)
+            else: F.win(a,z0,*wh,fr,k in lits and yaw!=90,2,2)
+        a=-L/2+16+(L-32)/n; F.pipe(a+30,46,h); F.vent(L/2-90,h-90,90,52)
+def boxes(m,x,y,z=4,k=0):
+    # Kisten und Fass neben dem Haus
+    C=("wood","brown","sand"); m.box(x,y,z,70,70,62,C[k%3]); m.box(x,y,z+24,73,73,8,"dark",bottom=False); m.box(x+8,y+4,z+62,50,50,44,C[(k+1)%3],12); barrel(m,x+72,y+6,z,("red","blue","green")[k%3])
+def barrel(m,x,y,z=0,c="red",r=30,h=88): m.lathe(x,y,z,[(r,0),(r,h*.3),(r*1.07,h*.32),(r,h*.34),(r,h*.64),(r*1.07,h*.66),(r,h*.68),(r,h),(r*.9,h),(r*.9,h-5)],c,12,top="ink"); m.lathe(x+r*.45,y,z+h-5,[(6,0),(6,7)],"steel",6)
+def pallet(m,x,y,z=0,w=120,d=100,yaw=0):
+    o=M()
+    for k in range(5): o.box(0,-d/2+d*(k+.5)/5,12,w,d/5-6,5,"wood",bottom=False)
+    for k in(-1,0,1): o.box(k*(w/2-8),0,0,14,d,12,"brown",bottom=False)
+    m.add(o,x,y,z,yaw)
+def flowers(m,x,y,z,w,yaw=0):
+    # Blumenkasten
+    o=M(); o.box(0,0,0,w,30,26,"wood"); o.box(0,0,26,w-8,22,5,"moss",bottom=False)
+    for k in range(max(3,int(w/26))): a=-w/2+15+k*(w-30)/max(2,int(w/26)-1); o.lathe(a,(k%2)*8-4,29,[(9,0),(11,9),(3,18)],("red","yellow","pink","white")[k%4],6)
+    m.add(o,x,y,z,yaw)
 # ---- Stadt an der Rennstrecke. Vorderseite -y, hoechstens 1500 breit, ein grosses Zeichen je Haus
 def awning(m,x0,x1,z,a="white",b="red",d=140,n=6,y=-8):
     for j in range(n):
@@ -592,59 +693,163 @@ def awning(m,x0,x1,z,a="white",b="red",d=140,n=6,y=-8):
         m.hull([A,B]+[[A[i],A[(i+1)%4],B[(i+1)%4],B[i]] for i in range(4)],a if j%2 else b)
 def win(m,x,z,w,h,y=0,frame="white"): m.box(x,y-3,z-8,w+18,10,h+16,frame); m.box(x,y-7,z,w,10,h,"glass")
 def base(m,w,d=900,c="concrete"): m.box(0,(d-28)/2,-60,w+40,d+68,64,c)
+def sign(F,t,a,z,w,h,bg="navy",fg="white",rim="gold",d=26):
+    # Leuchtschild mit Rahmen und Gluehbirnen
+    F.b(a-w/2-10,z-10,a+w/2+10,z+h+10,rim,d); F.q(a-w/2,z,a+w/2,z+h,bg,d+2); F.text(t,a,z+h/2,h*.6,fg,d+5,.29)
+    n=max(4,int(w/70)); [F.q(a-w/2+w*(k+.5)/n-6,z+e,a-w/2+w*(k+.5)/n+6,z+e+5,"Lyellow",d+3.4) for k in range(n) for e in(5,h-10)]
 def shop(i):
-    m=M(150); R=lambda x,z,w,h,c:m.box(x,-5,z,w,12,h,c)
+    m=M(150); F=Wa(m,0,0,0,-90)
+    def box(w,h,c,trim,cap=40): m.box(0,450,4,w,900,h,c); m.box(0,450,4+h,w+44,944,cap*.6,trim,bottom=False); m.box(0,450,4+h+cap*.6,w+20,920,cap*.4,trim,bottom=False); return 4+h+cap
     if i==0: # Reifendienst
-        base(m,1400); m.box(0,450,4,1400,900,430,"navy2"); m.box(0,450,434,1440,940,40,"yellow"); m.box(0,-8,330,1394,20,70,"white")
-        for x in(-440,30):
-            R(x,4,380,290,"ink"); m.box(x,-10,4,350,14,276,"steel"); [m.box(x,-16,40+k*60,340,8,10,"concrete") for k in range(4)]
-        win(m,460,90,320,200); m.cyl(0,340,780,320,220,"rubber","y",28); m.cyl(0,332,780,205,8,"white","y",24); m.cyl(0,320,780,60,14,"gold","y",16); m.box(0,450,474,520,300,40,"white")
-        for k in range(5): a=2*math.pi*k/5+math.pi/2; m.face([(d*math.cos(a+e),326,780+d*math.sin(a+e)) for d,e in((40,-.8),(190,-.2),(190,.2),(40,.8))],"red",(0,-1,0))
-        m.cyl(0,560,780,205,8,"white","y",24)
-        for x in(-660,660): m.cyl(x*.97,-10,4,42,120,"rubber",n=10)
-    if i==1: # Hochhaus mit Balkonen
-        base(m,1100); m.box(0,450,3,1100,900,420,"cream"); m.box(0,450,424,1140,940,36,"white"); m.box(0,470,460,1000,820,1300,"sky"); m.box(0,470,1760,1060,880,40,"white")
-        for x in(-350,0,350): win(m,x,80,250,230); awning(m,x-150,x+150,392,"white","orange",110,4)
+        base(m,1400); z=box(1400,430,"navy2","yellow"); sides(m,1400,434,"navy2",band="yellow"); parapet(m,-690,10,690,890,z,"white",26)
+        for a in(-440,30): # zwei Rolltore
+            F.b(a-196,4,a+196,300,"yellow",10); F.q(a-178,4,a+178,284,"steel",11.5); [F.b(a-178,20+k*33,a+178,34+k*33,"concrete",16,d0=11) for k in range(8)]; F.q(a-60,150,a+60,190,"glass",17.5); F.b(a-26,12,a+26,20,"ink",22)
+            for k in range(6): F.q(a-178+k*60,288,a-158+k*60,298,"ink",11.8,14)
+            F.lamp(a,352)
+        F.win(465,90,300,200,"white",True,3,2); sign(F,"TIRE TOWN",-205,350,760,66,"red"); F.b(-700,4,700,22,"dark",6) if 0 else None
+        m.cyl(0,340,790,320,220,"rubber","y",30); [m.box(320*math.cos(t)*1.0,450,790+320*math.sin(t)-9,26,206,18,"ink",0,bottom=False) if 0 else m.beam((323*math.cos(t),344,790+323*math.sin(t)),(323*math.cos(t),556,790+323*math.sin(t)),26,12,"tread") for t in(2*math.pi*k/20 for k in range(20))]
+        for y,sg in((332,-1),(568,1)):
+            W=Wa(m,0,340 if sg<0 else 560,790,90*sg); W.disc(0,0,262,"concrete",3,24,250); W.disc(0,0,206,"white",5,24); W.disc(0,0,186,"dark",8,24)
+            for k in range(5): a=2*math.pi*k/5+math.pi/2; m.face([W.p(d*math.cos(a+e),d*math.sin(a+e),13) for d,e in((40,-.8),(192,-.2),(192,.2),(40,.8))],"red",W.n); q=a+math.pi/5; W.disc(34*math.cos(q),34*math.sin(q),7,"ink",20,6)
+            W.disc(0,0,50,"gold",17,14)
+        m.box(0,450,z,560,320,34,"white"); aircon(m,-520,620,z); aircon(m,-520,460,z); chimney(m,540,700,z); chimney(m,600,640,z,60,11)
+        for x in(-655,655): tyres(m,x,-60,3,40)
+        tyres(m,560,-75,2,40); boxes(m,250,-60,4,0)
+    if i==1: # Hotel mit Balkonen
+        base(m,1100); z=box(1100,420,"cream","white"); sides(m,1100,424,"cream",fr="white",pil="sand"); m.box(0,470,460,1000,820,1300,"sky"); m.box(0,470,1760,1060,880,24,"white"); m.box(0,470,1784,1030,850,16,"orange"); parapet(m,-515,46,515,894,1800,"white",40)
+        F.door(0,4,220,250,"teal","gold"); [F.win(a,90,230,220,"white",a<0,3,1) for a in(-350,350)]; [awning(m,x-150,x+150,392,"white","orange",110,5) for x in(-350,350)]
+        F.b(-190,300,190,322,"gold",170,top="red"); [m.lathe(x,-150,4,[(16,0),(16,8),(7,14),(7,300)],"gold",8) for x in(-170,170)]; m.rect(-90,-175,90,-6,5.5,"red"); sign(F,"HOTEL VROOM",0,356,470,64,"purple","Lyellow",d=60)
+        G=Wa(m,0,60,0,-90)
         for f in range(5):
-            z=520+f*245; m.box(0,20,z-30,1010,150,18,"white"); m.box(0,-52,z-12,1010,8,62,"orange" if f%2 else "yellow")
-            for x in(-330,0,330): m.box(x,57,z,210,10,170,"glass")
-        m.cyl(200,470,1800,30,60,"steel",n=6); m.cyl(200,470,1860,170,220,"red",n=18); m.cyl(200,470,2080,190,120,"white",n=18,r2=20); m.box(-250,520,1800,240,200,110,"steel")
+            z=520+f*245; m.box(0,20,z-30,1010,150,18,"white"); c="orange" if f%2 else "yellow"
+            for a in(-330,0,330):
+                G.b(a-116,z-8,a+116,z+184,"white",5); G.q(a-106,z-8,a+106,z+174,"yellow" if (f*3+a//330)%4==1 else "glass",6.5); G.q(a-3,z-8,a+3,z+174,"white",8.5); G.q(a-80,z+20,a-50,z+150,"plate2",8,26); G.q(a+38,z+76,a+62,z+92,"gold",8.5) if 0 else None
+            for k in range(26): m.box(-490+k*39.2,-50,z-12,6,6,54,c,bottom=False)
+            m.box(0,-50,z+42,1008,16,10,c); [m.box(sx*501,-16,z+42,10,60,10,c) for sx in(-1,1)]; [m.box(sx*165,24,z-12,8,130,120,"white",bottom=False) for sx in(-1,1)]
+            flowers(m,-330+330*(f%3),-34,z-12,120)
+            for yaw,x,y,L,n in((180,-500,470,820,3),(0,500,470,820,3),(90,0,880,1000,4)):
+                W=Wa(m,x,y,0,yaw); W.b(-L/2,z-40,L/2,z-28,"white",8)
+                for k in range(n): a=-L/2+L*(k+.5)/n; W.b(a-74,z+2,a+74,z+158,"white",5); W.q(a-66,z+10,a+66,z+150,"yellow" if (f+k*2)%5==0 else "glass",6.5); W.q(a-3,z+10,a+3,z+150,"white",9); W.q(a-50,z+26,a-30,z+126,"plate2",8,16)
+        tank(m,200,470,1800,110,170,"red"); aircon(m,-250,560,1800); aircon(m,-250,400,1800); dish(m,-60,300,1800); m.box(420,690,1800,150,190,120,"cream"); Wa(m,420,595,1800,-90).door(0,0,70,100,"red",steps=False)
+        for x in(-1,1): m.lathe(x*500,-70,4,[(34,0),(42,40),(46,54),(38,54)],"royal",10,top="brown"); bush(m,x*500,-70,44,"moss",54)
     if i==2: # Cafe mit Riesentasse
-        base(m,1200); m.box(0,450,4,1200,900,440,"teal"); m.box(0,450,444,1240,940,40,"white"); m.box(0,-6,4,1196,14,60,"white")
-        win(m,-360,90,360,210); win(m,360,90,360,210); R(0,4,220,300,"white"); m.box(0,-11,4,170,12,270,"glass"); awning(m,-580,580,410,"white","teal",150,9)
-        m.cyl(0,430,484,330,26,"white",n=24); m.cyl(0,430,510,150,60,"white",n=22,r2=230); m.cyl(0,430,570,230,240,"white",n=22,r2=260); m.cyl(0,430,650,243,70,"red",n=22,r2=252.5); m.disc(0,430,814,225,"brown",14)
-        for a,b in(((225,430,760),(390,430,730)),((390,430,740),(390,430,600)),((390,430,610),(230,430,590))): m.beam(a,b,50,46,"white")
-        for x,h in((-80,150),(60,210)): m.beam((x,430,850),(x+50,430,850+h*.5),34,34,"concrete"); m.beam((x+50,430,850+h*.5),(x,430,850+h),30,30,"concrete")
+        base(m,1200); z=box(1200,440,"teal","white"); sides(m,1200,444,"teal"); parapet(m,-590,10,590,890,z,"white",24)
+        for a in(-390,-190,190,390): F.win(a,96,170,220,"white",a in(-390,190),2,2)
+        F.door(0,4,170,270,"red"); awning(m,-580,580,410,"white","teal",150,13); sign(F,"MUG STOP",0,424,520,66,"red","white",d=40)
+        for a in(-290,290): flowers(m,a,-26,70,150)
+        for x in(-420,420): # Tische mit Schirm
+            m.lathe(x,-150 if 0 else -120,4,[(26,0),(26,6),(5,10),(5,74),(52,74),(52,80)],"white",12); [m.lathe(x+q*76,-120,4,[(20,0),(16,42),(22,42),(22,50)],"red",9) for q in(-1,1)]
+        # Tasse
+        Z=z+4; m.cyl(0,430,Z,330,14,"white",n=28); m.lathe(0,430,Z+14,[(300,0),(330,14),(322,22),(190,12)],"white",28); [m.lathe(0,430,Z,[(334,0),(334,13)],"red",28,top=False)]
+        m.lathe(0,430,Z+26,[(140,0),(150,22),(205,60),(240,130),(247,170,"white"),(253,240,"red"),(262,320,"white"),(266,330,"white"),(250,330,"white"),(246,306,"white")],"white",28,top="brown")
+        m.lathe(0,430,Z+331,[(120,3),(90,16),(20,20)],"cream",14); C=Wa(m,0,430-255,Z+230,-90); C.disc(0,0,46,"white",3,16); C.text("G",0,0,56,"red",5.5,.3)
+        A=[(232,Z+290),(330,Z+296),(392,Z+250),(396,Z+180),(350,Z+124),(222,Z+110)]; [m.beam((a[0],430,a[1]),(b[0],430,b[1]),54,44,"white") for a,b in zip(A,A[1:])]
+        for x,h in((-80,150),(60,210)):
+            q=[(x+math.sin(k*1.3)*26,430,Z+356+k*h/5) for k in range(6)]; [m.beam(a,b,34-3*k,30-3*k,"concrete") for k,(a,b) in enumerate(zip(q,q[1:]))]
+        aircon(m,-480,760,z); chimney(m,480,780,z)
     if i==3: # Tankstelle mit Riesenkanister
-        base(m,1450); m.box(0,740,4,1400,320,360,"white"); m.box(0,740,364,1430,350,30,"red")
-        for x in(-440,0,440): win(m,x,80,330,200,580)
-        m.box(0,180,440,1450,560,70,"white"); m.box(0,180,456,1462,572,34,"red")
-        for x in(-560,560): m.box(x,180,4,60,60,440,"steel"); m.box(x,180,4,80,80,60,"yellow")
-        for x in(-250,250): m.box(x,180,4,260,120,14,"concrete"); m.box(x,180,18,110,70,180,"red"); m.box(x,180,198,120,80,24,"white"); [m.box(x,180+s*36,130,80,6,44,"glass") for s in(-1,1)]
-        m.box(0,700,394,460,220,470,"red"); m.box(0,700,864,340,180,40,"red"); m.box(0,588,460,330,12,330,"rust"); m.beam((-150,580,480),(150,580,770),12,40,"yellow"); m.beam((150,579,480),(-150,579,770),10,40,"yellow")
-        for x in(-110,110): m.box(x,700,904,30,60,70,"ink")
-        m.box(0,700,960,260,62,30,"ink"); m.beam((190,700,890),(330,700,1010),70,70,"yellow")
+        base(m,1450); m.box(0,740,4,1400,320,360,"white"); m.box(0,740,364,1444,364,30,"red"); parapet(m,-715,565,715,915,394,"white",22)
+        G=Wa(m,0,580,0,-90); [G.win(a,80,270,200,"red",a==-480,3,2) for a in(-480,480)]; G.door(0,4,220,260,"red"); G.win(230,110,110,150,"red"); G.win(-230,110,110,150,"red"); G.b(-700,4,700,40,"ink",8); sign(G,"GAS GAS GAS",0,296,640,56,"navy","Lyellow",d=16)
+        for yaw,x,y,L in((180,-700,740,320),(0,700,740,320),(90,0,900,1400)): W=Wa(m,x,y,0,yaw); W.b(-L/2,4,L/2,40,"ink",8); W.b(-L/2,250,L/2,280,"red",7); [W.win(-L/2+L*(k+.5)/(1 if L<500 else 4),100,130,110,"white") for k in range(1 if L<500 else 4)]
+        m.box(0,180,440,1450,560,22,"white"); m.box(0,180,462,1462,572,30,"red"); m.box(0,180,492,1450,560,18,"white"); 
+        for g,x,y,L in((-90,0,-106,1462),(90,0,466,1462),(180,-731,180,572),(0,731,180,572)):
+            W=Wa(m,x,y,0,g); n=int(L/90); [W.q(-L/2+L*(k+.2)/n,468,-L/2+L*(k+.55)/n,486,"white",1.5,14) for k in range(n)]
+        for x in(-400,0,400): m.box(x,180,434,240,100,6,"Lwhite")
+        for x in(-560,560):
+            m.box(x,180,4,60,60,440,"steel"); m.box(x,180,4,84,84,60,"yellow"); [Wa(m,x,180+42*q,4,90*q).q(-34+k*28,8,-20+k*28,52,"ink",1.5,14) for q in(-1,1) for k in range(2)]; m.box(x,180,200,68,68,14,"red"); m.box(x,180,300,68,68,14,"red")
+        for x in(-250,250): # Zapfsaeulen
+            m.box(x,180,4,280,130,14,"concrete"); m.box(x,180,18,280,130,3,"yellow",bottom=False) if 0 else None; m.box(x,180,18,110,70,170,"red"); m.box(x,180,188,122,82,44,"white"); [barrel(m,x+q*118,180,18,"yellow",10,70) for q in(-1,1)]
+            for q in(-1,1):
+                W=Wa(m,x,180+35*q,18,90*q); W.b(-42,100,42,150,"ink",4); W.q(-36,122,36,144,"Lgreen",5.5); W.text("13",-1,133,15,"ink",7); W.b(-20,60,20,88,"white",4)
+                for e in(-1,1): W.b(e*46-7,50,e*46+7,96,"ink",14); q_=[(e*46,60,14),(e*58,20,30),(e*50,6,24),(e*40,40,8)]; [m.beam(W.p(*a),W.p(*b),5,5,"black") for a,b in zip(q_,q_[1:])]
+                Wa(m,x,180+41*q,188,90*q).text("GUS",0,22,26,"red",2)
+        Z=394; m.box(0,700,Z,460,220,470,"red"); K=[Wa(m,0,590,Z,-90),Wa(m,0,810,Z,90)]
+        for W in K: W.b(-176,50,176,410,"rust",6); W.b(-160,66,160,394,"red",10); [m.beam(W.p(-a,76,12),W.p(a,384,12),14,34,"yellow") for a in(-140,140)]; W.disc(0,230,74,"white",22,20); W.text("G",0,230,86,"red",25,.3)
+        m.box(0,700,Z+470,360,180,36,"red"); [m.box(x,700,Z+500,26,54,70,"ink") for x in(-110,0,110)]; m.box(0,700,Z+566,260,62,28,"ink"); m.beam((190,700,Z+490),(330,700,Z+610),66,66,"yellow"); m.beam((322,700,Z+602),(346,700,Z+624),84,84,"ink")
+        aircon(m,-520,760,394); aircon(m,520,760,394); m.lathe(-660,-40,4,[(20,0),(20,10),(9,14),(9,380)],"steel",8); m.box(-660,-40,330,180,20,130,"navy"); P_=Wa(m,-660,-50,330,-90); P_.text("GAS 1",0,92,34,"white",2); P_.text("OIL 3",0,38,34,"Lyellow",2)
     if i==4: # Hafenhalle mit Saegezahndach und Kranarm
-        base(m,1500); m.box(0,450,4,1500,900,480,"rust"); m.box(0,450,484,1530,930,24,"white")
+        base(m,1500); m.box(0,450,4,1500,900,480,"rust"); m.box(0,450,484,1530,930,24,"white"); sides(m,1500,484,"rust",4,band="orange",wh=(120,130))
+        for f,(L,yy) in enumerate(((1500,0),)): [F.q(-742+k*50,4,-738+k*50,430,"brown",1.6) for k in range(30) if not(-660<-742+k*50<0) and not(90<-742+k*50<610)]
         for k in(-1,0,1):
-            F=[(k*500-245,508),(k*500-245,760),(k*500+245,560),(k*500+245,508)]; a=[(x,10,z) for x,z in F]; b=[(x,890,z) for x,z in F]; m.hull([a,b]+[[a[j],a[(j+1)%4],b[(j+1)%4],b[j]] for j in range(4)],"rust",cols={2:"glass",3:"white",0:"rust"}); m.box(k*500-60,4,560,150,14,70,"glass")
-        R(-330,4,620,400,"white"); m.box(-330,-10,4,580,14,380,"navy2")
-        for k in range(4): m.box(-330-218+k*145,-16,10,60,8,360,"blue")
-        win(m,350,120,480,180); [m.box(350+x,-14,123,10,6,174,"white") for x in(-120,0,120)]
-        for k in range(12): m.box(-720+k*131,-8,440,131,16,30,"yellow" if k%2 else "ink")
-        m.box(560,300,500,90,90,768,"yellow"); m.beam((620,300,1230),(-330,300,1290),60,60,"yellow"); m.beam((560,300,1390),(-250,300,1300),16,16,"ink"); m.box(560,300,1268,60,60,130,"yellow"); m.box(660,300,1190,130,110,110,"red"); m.box(-250,300,1030,10,10,240,"ink")
-        crate(m,-250,300,800,0,"teal")
+            f=[(k*500-245,508),(k*500-245,760),(k*500+245,560),(k*500+245,508)]; a=[(x,10,z) for x,z in f]; b=[(x,890,z) for x,z in f]; m.hull([a,b]+[[a[j],a[(j+1)%4],b[(j+1)%4],b[j]] for j in range(4)],"rust",cols={2:"glass",3:"white",0:"rust"})
+            for y in range(6): m.beam((k*500-240,70+y*152,766),(k*500+243,70+y*152,566),12,10,"steel"); m.box(k*500-248,70+y*152,508,8,12,250,"white",bottom=False)
+            W=Wa(m,k*500,10,0,-90); W.disc(-110,620,56,"white",3,16); W.disc(-110,620,46,"glass",5,16); W.q(-113,574,-107,666,"white",7); W.q(-156,617,-64,623,"white",7.4)
+        F.b(-645,4,-15,404,"white",8); F.q(-625,4,-35,384,"navy2",9.5)
+        for k in range(4):
+            a=-625+k*147.5; F.b(a+6,14,a+141,376,"blue",16); F.q(a+20,230,a+127,350,"glass",17.5); F.q(a+36,240,a+56,340,"plate2",19,24); [m.beam(F.p(a+16+u*0,30+v*0,17),F.p(a+131,210,17),6,12,"royal") for u,v in((0,0),)]; F.b(a+16,30,a+131,42,"royal",20,d0=16)
+        F.win(350,120,460,180,"white",True,4,2); sign(F,"DOCK 13",350,350,380,70,"navy","Lyellow",d=18); [F.lamp(a,452) for a in(-520,-330,-140)]
+        for k in range(24): F.q(-744+k*62,442,-713+k*62,468,"yellow" if k%2 else "ink",7,16)
+        m.box(560,300,500,90,90,768,"yellow"); [m.box(560,300,560+k*170,98,98,44,"ink") for k in range(4)]
+        for y in(270,330): m.beam((620,y,1210),(-330,y,1270),14,14,"yellow"); m.beam((620,y,1270),(-330,y,1310),14,14,"yellow"); [m.beam((580-k*95,y,1214+k*6),(533-k*95,y,1272+k*4.4),8,8,"yellow") for k in range(9)]
+        m.beam((560,300,1390),(-250,300,1310),12,12,"ink"); m.box(560,300,1268,60,60,130,"yellow"); m.box(660,300,1190,130,110,110,"red"); m.box(480,300,1090,110,100,110,"white"); [Wa(m,480,300+50*q,1090,90*q).q(-44,30,44,90,"glass",1.5) for q in(-1,1)]; Wa(m,425,300,1090,180).q(-40,30,40,90,"glass",1.5)
+        m.box(-250,300,1030,10,10,240,"ink"); crate(m,-250,300,800,0,"teal"); o=M(); conends(o,front=211); corners(o); m.add(o,-250,300,800); boxes(m,120,-60,4,1); barrel(m,-700,-60,4,"blue")
+        pallet(m,640,-70,4); m.box(640,-70,21,90,80,70,"wood"); m.box(640,-70,50,94,84,8,"dark",bottom=False)
     if i==5: # Lackiererei mit umgekippter Dose
-        base(m,1250); m.box(0,450,4,1250,900,520,"purple"); m.box(0,450,524,1290,940,40,"white")
-        R(-300,4,480,360,"white"); m.box(-300,-10,4,440,14,340,"ink"); [m.box(-300,-16,50+k*70,430,8,14,"steel") for k in range(4)]
-        win(m,330,110,420,220)
-        for k,c in enumerate(("red","orange","yellow","green","sky")): m.box(-520+k*260,-6,430,200,14,70,c)
-        m.cyl(-60,560,740,170,480,"white","x",22); m.cyl(-10,560,740,178,300,"pink","x",22); m.cyl(420,560,740,184,20,"steel","x",22); m.cyl(-70,560,740,184,20,"steel","x",22); m.cyl(438,560,740,150,6,"pink","x",22)
-        m.box(130,560,558,420,200,32,"ink")
-        # Farbe laeuft ueber die Fassade
-        m.box(520,280,564,190,600,16,"pink")
-        for x,w,h in((460,70,250),(525,60,330),(590,60,180)): m.box(x,-23,580-h,w,12,h,"pink"); 
-        m.box(525,-14,560,190,30,20,"pink")
+        base(m,1250); z=box(1250,520,"purple","white"); sides(m,1250,524,"purple",band="pink"); parapet(m,-615,10,615,890,z,"white",22)
+        F.b(-560,4,-40,380,"white",9); F.q(-538,4,-62,360,"ink",10.5); [F.b(-538,16+k*43,-62,34+k*43,"steel",16,d0=10) for k in range(8)]; F.q(-400,180,-200,232,"glass",17.5); [F.lamp(a,412) for a in(-420,-180)]
+        F.win(330,120,390,220,"white",True,3,2); F.door(60,4,130,250,"pink"); sign(F,"SPLASH PAINT",0,446,700,64,"navy","white",d=20)
+        for k,c in enumerate(("red","orange","yellow","green","sky","pink")): a=-575+k*230; F.disc(a,418,17,c,4,12); F.q(a-6,340+k%3*14,a+6,418,c,4.4); F.disc(a+20,424,9,c,4.8,9)
+        Z=z+176; m.cyl(-60,560,Z,170,120,"white","x",24); m.cyl(60,560,Z,171,230,"pink","x",24); m.cyl(290,560,Z,170,130,"white","x",24); [m.cyl(x,560,Z,184,20,"steel","x",24) for x in(-70,420)]; m.cyl(438,560,Z,150,6,"pink","x",24)
+        W=Wa(m,175,560-172,Z,-90); W.disc(0,0,62,"white",4,18); W.text("G",0,0,74,"purple",7,.3); A=[(440*0+330-110*math.cos(t)*1.0,560-186,Z+0+150*math.sin(t)) for t in(math.pi*k/8 for k in range(9))]; [m.beam(a,b,8,8,"ink") for a,b in zip(A,A[1:])]
+        for x in(-20,360): m.box(x,560,z,40,300,26,"ink")
+        # Farbe laeuft ueber die Kante
+        m.box(515,470,z,150,420,10,"pink",bottom=False); O=[(440,z+4),(590,z+4)]; W=Wa(m,632,560,0,0) if 0 else None
+        for k,(y,w_,l) in enumerate(((330,60,130),(400,50,210),(470,70,160),(545,44,250),(610,60,110))): E=Wa(m,648,y,0,0); E.b(-w_/2,z-l,w_/2,z+9,"pink",6,d0=-60); E.disc(0,z-l,w_/2,"pink",6,10)
+        aircon(m,-480,700,z); aircon(m,-480,540,z); chimney(m,-330,760,z,120,18)
+        for k,c in enumerate(("red","sky","yellow")): barrel(m,480+k*62,-60,4,c); m.lathe(480+k*62,-60,92,[(31,0),(29,5)],c,12,top="white")
+    return m
+def plotdetail():
+    # Feine Teile fuer jedes Grundstueck. Liegt genau auf SM_PlotBuild (gleicher Ursprung), weil das Grundstueck selbst nur in UEFN stimmt
+    m=M()
+    for i,g in enumerate(GAR): # Garagen
+        c=GCOL[i]; F=Wa(m,g,2306,0,-90)
+        F.disc(-128,566,42,"white",3,16); F.disc(-128,566,34,"yellow" if i%2 else "glass",5,16); F.q(-131,532,-125,600,"white",7); F.q(-162,563,-94,569,"white",7.4); F.vent(60,512,70,34)
+        for k in range(7): y=2340+k*98; m.beam((g-146,y,644),(g+210,y,510),9,8,"white")   # Falze auf dem Dach
+        aircon(m,g-30,2700,598,0,.8); m.box(g-30,2700,575,120,96,30,"dark",bottom=False); chimney(m,g+110,2840,540,70,12)
+        W=Wa(m,g-226,2626,0,180); [W.b(-300+k*120-5,498,-300+k*120+5,616,"white",5) for k in range(6)]; W.b(-318,494,318,504,"white",6); W.b(-318,555,318,563,"white",6)
+        for s in(-1,1):
+            P=Wa(m,g+s*215,2259,0,-90); [m.face([P.p(-17,8+k*20,1.5),P.p(17,20+k*20,1.5),P.p(17,30+k*20,1.5),P.p(-17,18+k*20,1.5)],"yellow",P.n) for k in range(2)]
+            m.beam((g+s*120,2262,508),(g+s*120,2214,530),7,7,"ink"); m.lathe(g+s*120,2210,508,[(24,0),(18,14),(6,24)],"ink",10,top="ink"); m.disc(g+s*120,2210,507,20,"Lyellow",10); m.t[-10:]=[(a,c_,b,(0,0,-1),q,sl) for a,b,c_,n,q,sl in m.t[-10:]]
+            S=Wa(m,g+s*202,2620,0,180 if s>0 else 0); S.b(-300,206,300,216,"steel",5); S.b(-300,8,300,30,"dark",4)
+            # Werkzeugwand
+            S.b(60,226,250,312,"wood",5); [S.b(80+k*30,240,86+k*30,296-(k%3)*12,"steel",8,d0=5) for k in range(6)]; [S.b(75+k*30,288-(k%3)*12,91+k*30,300-(k%3)*12,("red","yellow","steel")[k%3],9,d0=5) for k in range(6)]
+        # Werkzeugwagen, Fass und Reifen vor der Rueckwand
+        x=g-150; m.box(x,2888,14,76,44,82,"red"); T=Wa(m,x,2866,14,-90); [T.b(-34,8+k*18,34,22+k*18,"white" if k==3 else "red",3) for k in range(4)]; [T.b(-14,14+k*18,14,17+k*18,"steel",7,d0=3) for k in range(4)]; m.box(x,2888,96,80,48,6,"ink"); [m.lathe(x+q*28,2888,4,[(9,0),(9,10)],"ink",8) for q in(-1,1)]
+        barrel(m,g+166,2892,2,("sky","green","red")[i%3],27,80); m.lathe(g+104,2896,2,[(24,0),(32,8),(32,18),(24,26)],"rubber",12,top="ink"); m.lathe(g+104,2896,28,[(24,0),(32,8),(32,18),(24,26)],"rubber",12,top="ink")
+    for x,s in((GAR[0]-228,-1),(GAR[-1]+228,1)): W=Wa(m,x,2620,0,0 if s>0 else 180); W.pipe(-290,8,340); W.vent(220,250,100,60)
+    # Laster: Schrift, Lampen, Tueren, Tank, Kuehlergrill
+    L=Wa(m,1400,-2524,0,90)
+    L.text("UNCLE GUS",-585,268,92,"red",3,.26); L.text("SPEEDY CARS",-585,176,42,"navy",3,.26); L.text("RACE YARD",672,268,70,"red",3,.26); L.text("SINCE 13",672,176,42,"navy",3,.26)
+    for k in range(20): a=-920+k*97; L.b(a-9,362,a+9,374,"Lyellow",14,d0=2) if not -210<a<410 else None
+    for x in(610,2300): m.box(x+(-90 if x<1000 else 40),-2536,20,8,60,60,"ink")
+    m.lathe(880,-2570,56,[(30,0),(36,4),(36,186),(30,190)],"steel",12,"x",bot=True); [m.lathe(880+q,-2570,56,[(38,0),(38,10)],"ink",12,"x",top=False) for q in(40,140)]; m.box(1880,-2570,28,130,80,56,"dark"); Wa(m,1880,-2530,28,90).b(-24,24,24,32,"steel",4)
+    B=M(); conends(B,False); m.add(B,450+220-6,-2680,92,180,1); K=Wa(m,450,-2680,0,180); [K.b(s*118-16,112,s*118+16,126,"Lred",8) for s in(-1,1)]
+    C=Wa(m,2790,-2680,0,0); [C.b(-100,86+k*13,100,92+k*13,"steel",4) for k in range(4)]; C.text("GUS",0,176,40,"gold",4,.28); [m.lathe(2500+q*0,-2680+q*44,378,[(9,0),(9,16),(5,20)],"Lyellow",8) for q in(-2,-1,0,1,2)]
+    D=Wa(m,2560,-2534,0,90); D.q(-62,70,-59,300,"ink",1.5) if 0 else None; D.b(20,190,48,197,"steel",5); [m.lathe(2590,-2680+s*70,424,[(5,0),(5,60),(13,84)],"gold",9,"x") for s in(-1,1)] if 0 else None
+    for s in(-1,1): m.beam((2700,-2680+s*140,268),(2716,-2680+s*176,276),6,6,"ink"); m.box(2716,-2680+s*182,232,10,30,62,"ink"); Wa(m,2711,-2680+s*182,232,180).q(-12,6,12,56,"plate2",1.5)
+    # Containerstapel
+    N=("GUS CARGO","FAST STUFF","OOPS INC","BOLTS","SLOW BOAT","WHEELS","NOT CARS")
+    for (x,y,z),t in zip(((126,-2720,0),(126,-2720,232),(126,-2240,0),(3060,-2740,0),(3060,-2740,232),(3060,-2740,464),(3305,-2740,0)),N):
+        o=M(); conends(o,front=212); corners(o)
+        for s in(-1,1): W=Wa(o,0,s*113,0,90*s); W.b(-150,84,150,152,"white",3); W.text(t,0,118,38,"ink",5.5,.26); W.b(120,174,180,196,"yellow",3); W.text("13",150,185,15,"ink",5.5)
+        for k in range(5): o.box(-160+k*80,0,226,14,190,6,"steel",bottom=False)
+        m.add(o,x,y,z,90)
+    # Kran: Leiter, Seilscheiben, Warnlampen
+    for y in(-1760,-2912):
+        for q in(-14,14): m.beam((1866,y+q,60),(1866,y+q,850),4,4,"ink")
+        [m.box(1866,y,80+k*42,5,28,4,"ink") for k in range(18)]
+        for x in(1110,1890): m.lathe(x,y,946 if 0 else 930,[(12,0),(12,16),(7,24)],"Lred",8); W=Wa(m,x,y+21,50,90); [W.q(-18+k*0,6+k*22,18,14+k*22,"ink",1.5) for k in range(3)]
+    for q in(-1,1):
+        W=Wa(m,1500,-1980+115*q,1010,90*q); W.b(-80,14,80,54,"white",3); W.text("13 TONS",0,34,26,"navy",5.5)
+        W=Wa(m,1780,-1980+61*q,778,90*q); W.q(-4,0,4,134,"white",2); W.b(-55,40,55,46,"white",3)
+    # Rennleitung: Schild, Fenster, Tuer
+    x,y=3350,2620; W=Wa(m,x,y-128,0,-90); sign(W,"RACE CONTROL",0,470,330,62,"navy","Lyellow",d=22); W=Wa(m,x,y-140,0,-90)
+    for z in(250,): [m.add((lambda o:(Wa(o,138,0,0,0).win(0,z,50,80,"white",a%2==0,1,2),o)[1])(M()),x,y,0,a*45+22.5) for a in range(8)]
+    D=Wa(m,x-153,y,60,180); D.b(-46,0,46,188,"white",3) if 0 else None; D.q(-32,100,32,164,"glass",1.5); D.b(28,80,36,96,"gold",7); D.lamp(0,206)
+    for k in range(20): a=2*math.pi*k/20; m.box(x+240*math.cos(a),y+240*math.sin(a),692,6,6,46,"yellow",bottom=False)
+    dish(m,x+90,y+20,880)
+    # Kleinkram in den Ecken, wo niemand laeuft
+    barrel(m,3040,2900,0,"red"); barrel(m,3106,2922,0,"blue"); barrel(m,3072,2850,0,"yellow"); pallet(m,300,-2880); m.box(300,-2880,17,96,84,70,"wood"); m.box(300,-2880,46,100,88,8,"dark",bottom=False); m.box(306,-2876,87,64,60,46,"sand",14); barrel(m,390,-2890,0,"green"); tyres(m,2900,-2890,3,40)
     return m
 def tree(): # Palme; der Stamm reicht unter den Boden, weil manche Orte tiefer liegen
     m=M(); palm(m,0,0,0,430,1.25,1,8,True); m.lathe(0,0,-60,[(68,0),(58,40),(26,64)],"grass2",10); return m
@@ -661,7 +866,7 @@ def ground():
     return m
 def coin():
     m=M(); m.cyl(0,-8,60,60,16,"gold","y",16); m.cyl(0,-11,60,42,22,"yellow","y",16); return m
-ALL=dict(PlotFloor=floor,PlotBuild=build,Parking=parking,Stand=stand,Container=container,Lock=lock,Lever=lever,Convoy=convoy,Light=light,Plaza=plaza,Strip=strip,Lobby=lobby,Tree=tree,Ground=ground,**{f"Shop{i}":(lambda i=i:shop(i)) for i in range(6)})
+ALL=dict(PlotDetail=plotdetail,PlotFloor=floor,PlotBuild=build,Parking=parking,Stand=stand,Container=container,Lock=lock,Lever=lever,Convoy=convoy,Light=light,Plaza=plaza,Strip=strip,Lobby=lobby,Tree=tree,Ground=ground,**{f"Shop{i}":(lambda i=i:shop(i)) for i in range(6)})
 def main(out):
     import os; from cars import CARS
     os.makedirs(out,exist_ok=True); inf={}

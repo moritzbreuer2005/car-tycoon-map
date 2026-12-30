@@ -1446,8 +1446,8 @@ true
 "EdgeCrane": 572,
 "EdgeShip": 898,
 "EdgeStacks": 934,
-"EdgeCityA": 1700,
-"EdgeCityB": 846,
+"EdgeCityA": 3695,
+"EdgeCityB": 1888,
 "EdgeStand": 1800,
 "EdgeBoard": 632,
 "EdgeWheel": 2160,
@@ -1457,7 +1457,7 @@ true
 "EdgeGrove": 636,
 "EdgeVerge": 498
 },
-"summe": 72477,
+"summe": 86620,
 "box": {
 "EdgeWater": [
 -2450,
@@ -1492,19 +1492,19 @@ true
 1550
 ],
 "EdgeCityA": [
--4500,
--1744,
+-4515,
+-1760,
 -60,
-4550,
-1825,
+4565,
+1910,
 5330
 ],
 "EdgeCityB": [
--7580,
--1080,
+-7620,
+-1120,
 -60,
-7530,
-1380,
+7570,
+1420,
 10990
 ],
 "EdgeStand": [

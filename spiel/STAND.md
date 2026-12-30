@@ -1,8 +1,12 @@
-# OFFEN 30.12.2026, 07:55: neue Autos fertig gebaut, NICHT in UEFN (UEFN war zu)
-- Wunsch: Designs krasser, Spassmarken, weniger kantig, Performance-Modus beachten. cars.py: runde Schultern, Ecken und Dachkanten, groessere Felgen, breitere Radhaeuser, Lichtstriche, Diffusor; je Marke eigene Plakette (MARK), Kennzeichen und Scheibenstreifen mit Namen (brand). edge.py: runde Linienschrift statt Pixelschrift.
-- Einbau: UEFN offen, keine Runde laeuft: bash scripts/design_v4.sh modelle, Kontrollbild, bash scripts/design_v4.sh bilder, bauen, speichern, pruefen. Alte Fassung: models/out_v3, out_fx_v3, out_mini_v3, out_edge_v3, src_v3.
-- Dreiecke je Auto 3100-3490 (vorher 2270-2600), letzter Wagen 3826. Alle Stufen haben volle Zahl (18_lods), also im Performance-Modus mit vollem Server auf Bildrate achten.
-- Eingereicht ist Version 6374-5105-9671 (07:15), noch mit den alten Autos. Die neuen kommen als Update.
+# OFFEN 30.12.2026: neue Autos und Gebaeude fertig gebaut, NICHT in UEFN
+- Wunsch: alles deutlich huebscher, mehr Details an Gebaeuden, Containern, Autos und allem, was nah ist; muss im Performance-Modus zu sehen sein. Darum sind alle Details echte Flaechen mit Palettenfarbe, keine Texturen oder Lichter.
+- cars.py: Lichtkante an der Seite, flacher und breiter (KY, KZ), neue Felgen mit Bremse, Lichter mit Linsen, Spiegelung und Leiste an den Scheiben, Haubenfugen, Lufteinlaesse, Frontspoiler, Startnummern, Plaketten und Namen der Spassmarken.
+- world.py: Klasse Wa (Fenster, Tuer, Schild, Rohr, Luefter an Waenden), neuer Container, sechs Laeden rundum neu, plotdetail() = SM_PlotDetail: neues Bauteil, das auf SM_PlotBuild gelegt wird (Garagen, Laster, Containerstapel, Kran, Rennleitung). SM_PlotBuild selbst bleibt unberuehrt.
+- edge.py: runde Schrift, Stadt vorne und hinten mit Einzelfenstern und Dachgeraeten.
+- Einbau: UEFN offen, keine Runde: bash scripts/design_v4.sh modelle, Kontrollbilder, bash scripts/design_v4.sh bilder, bauen, speichern, pruefen. SM_Plaza aus out_fx NICHT einlesen.
+- Zurueck: models/out_v4 (Laeden, Container, Autos), out_edge_v3, out_fx_v3, out_mini_v3, src_v3, src_v4.
+- Dreiecke: Autos 3900-4600 (vorher 2270-2600), letzter Wagen 4930, Laeden 3100-6000, Container 1876, PlotDetail 19034 je Platz (ab 160 m ausgeblendet). Bildrate mit vollem Server im Performance-Modus pruefen.
+- Eingereicht ist Version 6374-5105-9671 (07:15), noch mit den alten Modellen. Die neuen kommen als Update.
 
 # AKTUELL 30.12.2026, 06:35: sechster Stand in UEFN, gebaut (SUCCESS), gespeichert, 392 Teile gueltig, IM SPIEL NICHT GETESTET
 - Testcodes sind seit 06:55 AUS (CheatsOn false in gen_tables.py). Zum Testen von Schluss und Rebirth voruebergehend auf true: 1234 = 1T Geld, 12345 = letzter Wagen.
