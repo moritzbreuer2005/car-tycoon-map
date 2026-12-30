@@ -7,12 +7,16 @@ Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 A. Schriften: Stehen auf allen Schildern wieder Preise, Zahlen und Texte?
 B. Tragen: Hält die Figur das kleine Auto mit den Armen über dem Kopf? Bist du dabei zu langsam? Verschwindet es beim Abgeben?
 C. Container: 10-mal ziehen und dabei dranstehen oder draufspringen. Nimmt er dich noch mit?
-D. Riesenfigur: Trägt sie deinen Skin? Stehen darüber dein Name und dein Umsatz? Vom anderen Ende der Map lesbar?
+D. Riesen-Skin: Schwebt er ohne Plattform, Name oben, Verdienst unten? Vom anderen Ende der Map lesbar?
 E. Werbeplätze: Stehen ab 4 Autos links und rechts vom Eingang deine 2 besten?
-F. Golden Convoy: Sind Schild und Countdown von allen vier Seiten lesbar?
+F. Golden Convoy: Siehst du den Kegel von überall? Läuft der Countdown?
 G. Klettern: Geht es nirgends mehr? Bleibst du irgendwo hängen?
 H. Unsichtbare Wände: Kommst du irgendwo hinter die Plätze?
 I. Handy: Geht es jedes Mal zu, auch mit Klick daneben? Sind die grauen Teile weg?
+
+J. Handy in der Hand: Hältst du das orange Funkgerät? Öffnet ein Klick damit das Menü? Kommt es nach dem Tragen und nach einem Rennen wieder?
+K. Trailer (zu zweit): Einer geht raus und kommt wieder rein, während der andere spielt. Läuft der Trailer von vorne?
+L. Zweizeilige Schilder (PULL THE LEVER, Name am Eingang, Rennen): Sitzt die Schrift mittig im Feld?
 
 ## Neu seit dem ersten Test
 1. Trailer: Läuft er beim Start, versteht man danach, was man tun muss, geht SKIP?

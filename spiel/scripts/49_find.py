@@ -1,10 +1,3 @@
-r=unreal.AssetRegistryHelpers.get_asset_registry(); r.search_all_assets(False)
-f=[]
-for a in r.get_assets_by_class(unreal.TopLevelAssetPath("/Script/FortniteGame","FortPlaysetItemDefinition"),True):
-    n=str(a.package_name)
-    if any(k in n.lower() for k in("playerreference","player_reference","playerref","hologram","mannequin")): f.append(n)
-out.append(str(f[:20]))
-i=next(a for a in S.get_all_level_actors() if a.get_name().startswith("IslandSettings"))
-out+=await set_options(i,{"bAllowMantling":"False","bAllowWallKick":"False","bPBWsGenerateLedges":"False"})
-for w in("Mantl","Kick","Ledge","Hurdle"): out.append(str([(o["name"],o["currentValue"],o["bIsActive"]) for o in await options(i,w)]))
+A=al(); T=globals().get("T",1)
+for l,t in(("P2_Sign_Container","READY\nPULL THE LEVER"),("Convoy_Sign_4","GOLDEN CONVOY\n12/30  0:45"),("Convoy_Sign_5","GOLDEN CONVOY\n12/30  0:45")): out+=await set_options(A[l],{"Text":t if T else ("PULL THE LEVER" if "Con" in l and "P2" in l else "GOLDEN CONVOY")})
 "\n".join(out)

@@ -40,6 +40,10 @@ def face(label,img,sign,folder,moving=False):
 for p in PS:
     if p=="M": continue
     n=f"P{p+1}_"; f=f"Platz {p+1}"
+    if globals().get("ONLYBOARDS"):  # nur die reinen Textschilder neu setzen, danach 50_wire_map.py
+        drop([n+"Sign_"+k for k in SIGN])
+        for k,(x,y,z,fa,w,h,t,s) in SIGN.items(): await board(n+"Sign_"+k,W(p,x,y,z),Y(p,fa),w,h,t,s,f+"/Schilder")
+        continue
     S.destroy_actors([a for a in S.get_all_level_actors() if a.get_actor_label().startswith((n+"Btn",n+"Sign",n+"Home",n+"Face"))])
     a,e=await dev(n+"Home",TP,W(p,700,200,5),Y(p,0),f,{"Knob_TeleporterGroup":"Group_"+"BCDEFG"[p],"Knob_TargetTeleporterGroup":"Group_"+"BCDEFG"[p],"Teleporter Rift Visible":"False","Play Visual Effects":"False","Play Sound Effects":"False","Face Player In Teleporter Direction":"Yes"}); out+=e
     for k,(x,y,t) in BTN.items(): await knob(n+"Btn_"+k,W(p,x,y,100),t,f+"/Knoepfe")
@@ -55,10 +59,10 @@ for p in PS:
 if "M" in PS:
     drop(["Convoy_Btn","Convoy_Btn2","Convoy_Sign","Race_Btn_Bot","Race_Btn_Player","Race_Sign","Race_Sign_Bot","Race_Sign_Player","Race_Cam_Start","Race_Cam_End"]+[f"Spawn_{i}" for i in range(1,9)])
     S.destroy_actors([a for a in S.get_all_level_actors() if a.get_class().get_name() in("BP_Creative_Player_Spawner_Prop_C",) and not a.get_actor_label().startswith("Spawn_")])
-    await knob("Convoy_Btn",(-420,-520,100),"Pull together",f"Mitte"); drop(["Convoy_Face","Race_Face"]+[f"Convoy_{k}_{i}" for k in("Face","Sign") for i in range(1,5)])
-    # Turm SM_ConvoyTower: vier Schilder, eins in jede Richtung
-    for i,yw in enumerate((0,90,180,-90)):
-        r=math.radians(yw); sg=((math.cos(r)*282,math.sin(r)*282,721),yw,320); face(f"Convoy_Face_{i+1}","golden_convoy",sg,"Mitte"); await live(f"Convoy_Sign_{i+1}",sg,(560,722,800,106,WHITE,"12/30  0:45"),"Mitte","SOON")
+    await knob("Convoy_Btn",(-420,-520,100),"Pull together",f"Mitte"); drop(["Convoy_Face","Race_Face"]+[f"Convoy_{k}_{i}" for k in("Face","Sign") for i in range(1,7)])
+    # Kegel SM_ConvoyCone (26_ads.py): sechs Schriftfelder, eins alle 60 Grad
+    for i in range(6):
+        r=math.radians(60*i); await board(f"Convoy_Sign_{i+1}",(math.cos(r)*1935,math.sin(r)*1935,3300),((60*i+180)%360)-180,2080,740,"GOLDEN CONVOY","GOLDEN CONVOY|12/30  0:45","Mitte","(R=1.000000,G=0.780000,B=0.060000,A=1.000000)")
     await knob("Race_Btn_Bot",(-300,10340,100),"Race a bot","Rennen"); await knob("Race_Btn_Player",(300,10340,100),"Race a player","Rennen"); face("Race_Face","drag_race",((270,10800,360),-90,370),"Rennen"); await board("Race_Sign",(-350,10784,360),-90,520,300,"DRAG RACE","THE GREEN|THE GREEN","Rennen")
     await board("Race_Sign_Bot",(-300,10440,136),-90,240,56,"VS BOT","VS PLAYER","Rennen"); await board("Race_Sign_Player",(300,10440,136),-90,240,56,"VS PLAYER","VS PLAYER","Rennen")
     for i in range(6):

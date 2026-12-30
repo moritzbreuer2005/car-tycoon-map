@@ -28,8 +28,17 @@ def skyring():
     for x in(-q,q):
         for y in(-q,q): m.box(x,y,-h-60,110,110,2*h+120,"red")
     return m
-NEW=dict(SkinBase=skinbase,SkyRing=skyring,AdStand=adstand,ConvoyTower=tower)
+def cone():
+    # Goldener Kegel hoch ueber der Mitte, Spitze zeigt auf den Laster. Ursprung = Mitte der sechs Schriftfelder, Seitenmitten bei 0, 60, 120 ... Grad im Abstand 1905
+    m=M(); P=lambda r,z:[(r*math.cos(math.radians(30+60*k)),r*math.sin(math.radians(30+60*k)),z) for k in range(6)]
+    L=[(40,-1900,"Lgold"),(760,-1435,"Lgold"),(1500,-955,"Lyellow"),(2230,-480,"Lgold"),(2290,-440,"Lyellow"),(2200,-410,"Lyellow"),(2200,410,"navy"),(2290,440,"Lyellow"),(2230,480,"Lyellow"),(700,760,"gold"),(60,1100,"Lgold")]
+    for (r0,z0,_),(r1,z1,c) in zip(L,L[1:]):
+        A,B=P(r0,z0),P(r1,z1)
+        for k in range(6):
+            q=(k+1)%6; a=math.radians(60+60*k); out=(math.cos(a)*(z1-z0),math.sin(a)*(z1-z0),r0-r1); m.quad(A[k],A[q],B[q],B[k],c,out)
+    return m
+NEW=dict(ConvoyCone=cone,AdStand=adstand)
 if __name__=="__main__":
     import os,json; from view import sheet
     os.makedirs("out_extra",exist_ok=True); print({k:f().write(f"out_extra/SM_{k}.obj","SM_"+k)[0] for k,f in NEW.items()})
-    sheet([(adstand(),{"yaw":205,"pitch":18}),(tower(),{"yaw":30}),(skinbase(),{"pitch":-15}),(skyring(),{"yaw":30,"pitch":-12})],"extra.png",2)
+    sheet([(adstand(),{"yaw":205,"pitch":18}),(cone(),{"yaw":10,"pitch":-15}),(cone(),{"yaw":40,"pitch":10})],"extra.png",2)

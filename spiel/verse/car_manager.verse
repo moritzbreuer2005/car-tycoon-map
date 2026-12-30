@@ -45,6 +45,7 @@ car_plot := class(creative_device):
     # Hoch ueber der Strecke: der Skin des Besitzers als Riese, darueber Name und Umsatz auf vier Seiten
     @editable Skin:player_reference_device = player_reference_device{}
     @editable SkySigns:[]billboard_device = array{}
+    @editable SkyCash:[]billboard_device = array{}
     @editable ContainerSign:billboard_device = billboard_device{}
     @editable PitySign:billboard_device = billboard_device{}
     @editable PadSign:billboard_device = billboard_device{}
@@ -180,7 +181,7 @@ car_manager := class(creative_device):
     @editable Plots:[]car_plot = array{}
     # Goldener Konvoi in der Mitte
     @editable ConvoyButton:button_device = button_device{}
-    # Vier Schilder rund um den Turm, damit man den Konvoi aus jeder Richtung sieht
+    # Sechs Schilder rund um den Kegel hoch ueber der Mitte, damit man den Konvoi von ueberall sieht
     @editable ConvoySigns:[]billboard_device = array{}
     @editable ConvoyProps:[]creative_prop = array{}
     @editable ConvoyEvery:float = 600.0
@@ -200,9 +201,12 @@ car_manager := class(creative_device):
     @editable FastTest:logic = false
     # Taste fuer das Handy und Tempo ausserhalb des eigenen Platzes
     @editable PhoneKey:input_trigger_device = input_trigger_device{}
+    # Das Handy in der Hand: der Verteiler gibt es, jeder Klick damit oeffnet oder schliesst das Menue
+    @editable PhoneRemote:signal_remote_manager_device = signal_remote_manager_device{}
+    @editable PhoneGranter:item_granter_device = item_granter_device{}
     @editable Boost:movement_modulator_device = movement_modulator_device{}
     # Vorspann nur beim allerersten Besuch. Zum Testen true: dann bei jedem Beitritt.
-    @editable IntroAlways:logic = false
+    @editable IntroAlways:logic = true
 
     Good:color = MakeColorFromHex("5CFF6B")
     Bad:color = MakeColorFromHex("FF6E62")
@@ -249,6 +253,8 @@ car_manager := class(creative_device):
         Protect(ConvoyProps + RaceCars)
         ConvoyButton.InteractedWithEvent.Subscribe(OnConvoyPressed)
         PhoneKey.PressedEvent.Subscribe(OnPhoneKey)
+        PhoneRemote.PrimarySignalEvent.Subscribe(OnPhoneKey)
+        PhoneRemote.SecondarySignalEvent.Subscribe(OnPhoneKey)
         ShowConvoy(false)
         RaceBotButton.InteractedWithEvent.Subscribe(OnRaceBot)
         RacePlayerButton.InteractedWithEvent.Subscribe(OnRacePlayer)
@@ -320,10 +326,10 @@ car_manager := class(creative_device):
         Plot := AwaitFreePlot()
         Me := MakePlayer(Player, Plot)
         set Plot.Owner = option{Me}
-        Plot.Skin.Enable()
-        Plot.Skin.Register(Me.Player)
         if (set People[Player] = Me) {}
         AwaitCharacter(Player)
+        Plot.Skin.Enable()
+        Plot.Skin.Register(Me.Player)
         Me.Hud.Build()
         LoadPlayer(Me)
         set Me.Active = true
@@ -339,6 +345,14 @@ car_manager := class(creative_device):
             PhoneRefresh(Me)
             PhoneClosed(Me)
             CarryLoop(Me)
+            HoldPhone(Me)
+
+    # Gibt das Handy, sobald es fehlt. Der Verteiler steht auf "nur wenn nicht vorhanden".
+    HoldPhone(Me:car_player)<suspends>:void =
+        loop:
+            if (not Me.Carry?, not Me.Racing?, Character := Me.Player.GetFortCharacter[], Character.IsActive[]):
+                PhoneGranter.GrantItem(Me.Player)
+            Sleep(2.0)
 
     # ------------------------------------------------------------------ Vorspann
 
@@ -349,6 +363,8 @@ car_manager := class(creative_device):
         if (Plot.IntroCams.Length < Shots.Length):
             Logger.Print("Dem Platz fehlen Kameras fuer den Vorspann, er wird uebersprungen", ?Level := log_level.Warning)
             return
+        for (Camera : Plot.IntroCams):
+            Camera.RemoveFrom(Me.Player)
         Ui := intro_ui{Player := Me.Player}
         # Waehrenddessen kein Handy und kein Rennen
         set Me.Racing = true
@@ -388,7 +404,20 @@ car_manager := class(creative_device):
                 Box.Hide()
             else if (Index = 4):
                 Sounds.CashFor(Me.Player)
-            Sleep(Shot.Seconds)
+            HoldShot(Me, Camera, Shot.Seconds)
+
+    # Bekommt der Spieler mitten im Bild eine neue Figur (Beitritt in ein laufendes Spiel), verliert er die Kamera. Dann neu setzen.
+    HoldShot(Me:car_player, Camera:gameplay_camera_fixed_point_device, Seconds:float)<suspends>:void =
+        EndsAt := GetSimulationElapsedTime() + Seconds
+        var Seen:?fort_character = option{Me.Player.GetFortCharacter[]}
+        loop:
+            if (GetSimulationElapsedTime() >= EndsAt):
+                break
+            if (Character := Me.Player.GetFortCharacter[], Character.IsActive[], not Seen? = Character):
+                set Seen = option{Character}
+                Camera.RemoveFrom(Me.Player)
+                Camera.AddTo(Me.Player)
+            Sleep(0.1)
 
     AwaitFreePlot()<suspends>:car_plot =
         loop:
@@ -397,9 +426,20 @@ car_manager := class(creative_device):
             Sleep(0.5)
 
     AwaitCharacter(Player:player)<suspends>:void =
+        var LastBody:?fort_character = false
+        var Calm:int = 0
         loop:
             # Ohne Player.IsActive[] saehe ein alter Spielstand wie ein neuer Spieler aus.
+            # Wer in ein laufendes Spiel kommt, bekommt manchmal kurz hintereinander zwei Figuren: erst weiter, wenn eine 1 s bleibt.
             if (Player.IsActive[], Character := Player.GetFortCharacter[], Character.IsActive[]):
+                if (LastBody? = Character):
+                    set Calm += 1
+                else:
+                    set LastBody = option{Character}
+                    set Calm = 0
+            else:
+                set Calm = 0
+            if (Calm >= 10):
                 break
             Sleep(0.1)
 
@@ -1294,7 +1334,9 @@ car_manager := class(creative_device):
         Slots := TrackSlots[Me.Track] or 0
         Plot.OwnerSign.Write(OwnerText(Me.Player, IncomeText))
         for (Sign : Plot.SkySigns):
-            Sign.Write(OwnerText(Me.Player, IncomeText))
+            Sign.Write(NameText(Me.Player))
+        for (Sign : Plot.SkyCash):
+            Sign.Write(CarText("{IncomeText}/s"))
         Parked := Max(0, TotalCars(Me) - Me.OnTrack - Me.AdKeys.Length)
         ParkedText := if (Parked > 0) then "  +{Parked} PARKED" else ""
         Plot.SlotSign.Write(CarText("{Me.OnTrack}/{Slots}{ParkedText}"))
@@ -1439,6 +1481,7 @@ car_manager := class(creative_device):
             else:
                 return
 
+    NameText<localizes>(Who:agent):message = "{Who}"
     OwnerText<localizes>(Who:agent, Income:string):message = "{Who}\n{Income}/s"
 
     # Was die naechste Stufe kostet oder was dafuer fehlt
@@ -1485,6 +1528,8 @@ car_manager := class(creative_device):
         Plot.OwnerSign.Write(CarText("FREE PLOT\nNO OWNER YET"))
         for (Sign : Plot.SkySigns):
             Sign.Write(CarText("FREE PLOT"))
+        for (Sign : Plot.SkyCash):
+            Sign.Write(CarText(" "))
         Plot.Skin.Clear()
         Plot.Skin.Disable()
         for (Sign : array{Plot.ContainerSign, Plot.PitySign, Plot.PadSign, Plot.SlotSign, Plot.TruckSign, Plot.TrackSign, Plot.SeatsSign, Plot.RebirthSign, Plot.MythicSign, Plot.TruckLevel, Plot.TrackLevel, Plot.SeatsLevel, Plot.RebirthLevel, Plot.LuckSign, Plot.GiftSign}):
@@ -1552,8 +1597,20 @@ car_manager := class(creative_device):
     ConvoyLoop()<suspends>:void =
         loop:
             Shorter := if (FastTest?) then 0.1 else 1.0
-            Sleep(Max(5.0, ConvoyEvery * Shorter))
+            # Bis dahin zeigt der Kegel, wann der naechste kommt
+            NextAt := GetSimulationElapsedTime() + Max(5.0, ConvoyEvery * Shorter)
+            loop:
+                Left := NextAt - GetSimulationElapsedTime()
+                if (Left <= 0.0):
+                    break
+                TimeText := FormatTime(Left)
+                WriteConvoy("IN {TimeText}")
+                Sleep(1.0)
             RunConvoy()
+
+    WriteConvoy(Line:string):void =
+        for (Sign : ConvoySigns):
+            Sign.Write(CarText("GOLDEN CONVOY\n{Line}"))
 
     RunConvoy()<suspends>:void =
         set ConvoyPulls = 0
@@ -1576,8 +1633,7 @@ car_manager := class(creative_device):
             if (Left <= 0.0):
                 break
             TimeText := FormatTime(Left)
-            for (Sign : ConvoySigns):
-                Sign.Write(CarText("{ConvoyPulls}/{Needed}  {TimeText}"))
+            WriteConvoy("{ConvoyPulls}/{Needed}  {TimeText}")
             Sleep(0.25)
         set ConvoyOpen = false
         ShowConvoy(false)
@@ -1613,8 +1669,7 @@ car_manager := class(creative_device):
             ConvoyButton.Enable()
         else:
             ConvoyButton.Disable()
-            for (Sign : ConvoySigns):
-                Sign.Write(CarText("SOON"))
+            WriteConvoy("SOON")
 
     ToastAll(Title:string, Line:string, Tone:color, Seconds:float):void =
         for (Player -> Me : People, Me.Active?):

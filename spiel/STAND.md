@@ -1,4 +1,12 @@
-# AKTUELL 30.12.2026, 03:20: dritter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
+# AKTUELL 30.12.2026, vierter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
+- Handy in der Hand = Epics Signalfernsteuerung legendaer (52_remote.py: PhoneRemote, PhoneGranter; Code HoldPhone, Klick -> OnPhoneKey). Kein held_item_template noetig. Taste (Harvesting Tool) geht weiter.
+- Skin ohne Plattform und ohne Rahmen, Fuesse auf 20 m, Name darueber (SkySigns), Verdienst darunter (SkyCash). Den grauen Sockel zeigt nur der Editor (hidden_in_game).
+- Konvoi-Kegel (models/extra.py cone, 26_ads.py) ueber der Mitte, 6 Schilder zweizeilig, zeigt auch die Zeit bis zum naechsten Konvoi. Turm und Bildschilder weg.
+- Zeilenabstand der Billboards = 1.71 x Buchstabenhoehe (vorher 1.25 angenommen), in common.py board/settle. Nur Textschilder neu: 40_devices.py "ONLYBOARDS=True".
+- Werbeschild 2048 x 1024, wie die anderen ohne Nachladen.
+- Trailer bei JEDEM Beitritt (IntroAlways bleibt True, Wunsch des Besitzers). Beitritt in laufendes Spiel: wartet, bis die Figur 1 s bleibt, HoldShot setzt die Kamera bei neuer Figur neu. Ursache nur vermutet, nicht nachgestellt.
+
+# Vorher 30.12.2026, 03:20: dritter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
 Eingebaut, gebaut (SUCCESS), verbunden (all fine), 338 Teile gueltig, 6 Plaetze gleich:
 - Tragen mit den Armen: 48_carry.py (carryable_spawner je Platz, Werfen/Fallenlassen aus), kleine Autos 10e_mini.py, Code CarryLoop/DressMini. Klappt ForcePlayerToCarry 4-mal nicht, schwebt das Auto ueber dem Kopf (FloatCar).
 - Container ohne Huelle (15_props), Garagenziffer/Preis mittig, 8 graue Verse-Geraete versteckt (72), Handy schliesst auch per Klick daneben.
@@ -8,7 +16,7 @@ Eingebaut, gebaut (SUCCESS), verbunden (all fine), 338 Teile gueltig, 6 Plaetze 
 - Letzte Trailer-Kamera zeigt jetzt die Riesenfigur.
 Modelle dazu: models/extra.py -> out_extra, Import 10f_extra.py (ONLYNEW=...).
 LEHRE: Nach Verse-Aenderungen im laufenden Testspiel sind alle Live-Texte leer, bis in UEFN "Push Changes" gemacht wird (Log: letzter Push 02:56, Umbau 03:01).
-OFFEN: Handy in der Hand (Custom Inventory ist seit 02:56 an, bIsCustomInventoryAllowed true; braucht held_item_template, evtl. Inventar-Stil BR), IntroAlways vor dem Veroeffentlichen auf False.
+ERLEDIGT (siehe oben): Handy in der Hand (Custom Inventory ist seit 02:56 an, bIsCustomInventoryAllowed true; braucht held_item_template, evtl. Inventar-Stil BR).
 
 # Vorher 30.12.2026, 02:10: bereit fuer den zweiten Test
 IN UEFN fertig, verbunden (50_wire "all fine", zweimal), gebaut (SUCCESS), gespeichert: runde Modelle, neue Zonen, begehbarer Parkplatz (12 Buchten), BEST CARS, NEXT CARS, oranges Handy, Trailer (6 Kameras je Platz angesehen), Kartenrand, unsichtbare Waende (25_walls.py), Speedboost, Namen, Sprint.
