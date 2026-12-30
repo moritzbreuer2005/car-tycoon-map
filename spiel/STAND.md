@@ -1,19 +1,19 @@
 # AKTUELL 30.12.2026, 06:35: sechster Stand in UEFN, gebaut (SUCCESS), gespeichert, 392 Teile gueltig, IM SPIEL NICHT GETESTET
-- VOR DEM VEROEFFENTLICHEN: CheatsOn auf false. Codes: 1234 = 1T Geld, 12345 = letzter Wagen und Schlusstrailer (das Geld kommt mit, weil 12345 mit 1234 anfaengt).
+- Testcodes sind seit 06:55 AUS (CheatsOn false in gen_tables.py). Zum Testen von Schluss und Rebirth voruebergehend auf true: 1234 = 1T Geld, 12345 = letzter Wagen.
 - Nach 28_fill.py, 26_ads.py, 26b_adinfo.py, 47b_end_cams.py, 57b_party.py oder 40b_convoy2.py muss neu verbunden werden: 51_wire_hulls.py, 51b_wire_end.py, 51c_wire_party.py. Diese Felder fehlen noch in 50_wire_map.py.
 - Neue Materialien/Texturen: erst nach Speichern und Kopieren des Codes kommen sie beim Bauen in die Liste fuer Verse.
 - Nach JEDEM Modellimport 18_lods.py, bis "offen: 0". Das fehlte beim Platz (graue Bloecke, kaputte Palmen).
 - Infoschild je Ausstellauto: Modell CarSign, P#_AdFace_i (MI_look_nnn ueber LookPaint), P#_AdInfo_i (ShowAdInfo). Im Editor steht dort ein Platzhalterbild.
 - Party: Snd_Party (sounds/make_party.py, Lautstaerke 1.7), 4 Discokugeln, 8 Konfettigeraete. Cash Bomb (car_boost.Bomb, BombUntil): Geld x2 fuer alle, 3 min, multipliziert mit Cash Rush.
 - Konvoi: Convoy_Btn2 gegenueber. Ziel ab Rebirth 5: GoalLine/GoalShare, HUD ShowGoal, Rebirth-Seite im Handy.
-- Schlusstrailer: PlayEnding, Abspann mit KEEP PLAYING (30 s, dann von selbst). X-Logo abschaltbar: CreditIcon in car_intro.verse. Handles sind in Epics Regeln weder erlaubt noch verboten.
-- Slots (06:40): Test zeigte, der Spitzhacken-Slot nimmt Unarmed NICHT an. Jetzt bDisableHarvestSlot = True (65_slots.py), Leiste fest 2 Plaetze: 1 Faeuste, 2 Handy. Offen: ob die Spitzhacken-Taste (PhoneKey) danach noch ankommt.
+- Schlusstrailer: PlayEnding, Abspann mit KEEP PLAYING (30 s, dann von selbst). X-Logo ist raus, nur die Namen mit @.
+- Slots: Spitzhacken-Slot nimmt Unarmed nicht an, deshalb bDisableHarvestSlot = True und MaximumEquipmentSlots = 2 (65_slots.py, 65b_slots.py). Test 06:50: Faeuste lagen auf Platz 2, Handy fehlte. Seit 06:55 fuellt FillBar die Leiste neu (leeren, 0,3 s warten, Faeuste, Handy) und HoldPhone nimmt das Handy nach Start, Rennen und Tragen in die Hand. Im Protokoll steht dann 'Leiste gefuellt: Faeuste ja, Handy ja, Plaetze 2'.
 - Server-Perks: CallOut zeigt allen gross den Namen des Spielers (Party, Cash Bomb, letzter Wagen).
 - Bilder der echten Autos: look_build.py, scripts/90_look.py, 19b_look_tex.py, 11b_look_mat.py.
 
 # Vorher 30.12.2026, 06:00: fuenfter Stand in UEFN, gebaut (SUCCESS), gespeichert, 341 Teile gueltig, IM SPIEL NICHT GETESTET
 Grundlage: Fassung von vex 05:40 (sicherung_verse/uebernommen_0540), per git merge-file mit den Sonderautos zusammengefuehrt. Vor dem Kopieren nach Content IMMER mit der letzten uebernommenen Fassung vergleichen.
-- VOR DEM VEROEFFENTLICHEN: CheatsOn auf false (gen_tables.py; Code 1234 im Handy gibt 1T Geld).
+- Testcodes sind seit 06:55 AUS (CheatsOn false in gen_tables.py). Zum Testen von Schluss und Rebirth voruebergehend auf true: 1234 = 1T Geld, 12345 = letzter Wagen.
 - SM_PlotBuild lebt nur in UEFN (vex und 63_schild_drehen.py haben es dort geaendert). NIE aus models/out neu importieren. Sicherung vor dem Drehen: sicherung_modelle/SM_PlotBuild_vex_0540.uasset.
 - 50_wire_map.py kennt die 8 Felder von vex nicht (ParkBuyButton ...) und will ParkedCars auf 12 setzen: nur mit --dry laufen lassen, bis die Tabelle ergaenzt ist.
 - Better Seats steht 45 Grad zu Rebirth (alle sechs Plaetze), um den Knopf gedreht.

@@ -7,12 +7,12 @@ Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 A1. Auto Pull ganz am Anfang mit wenig Geld anmachen: wartet es, bis Geld und Garage da sind, und kann man weiter alles drücken?
 A2. Genau zwei Slots, 1 Fäuste, 2 Gerät, keine Spitzhacke? Auch nach Rennen, Auto tragen und Neustart? Öffnet das Gerät noch?
 A3. Auf die Ausstellautos und die Ferraris springen: steht man oben?
-A4. Rennen mit Controller: A/X, LB, LT und RT schalten?
+A4. Rennen: Steht dort PRESS JUMP TO SHIFT GEARS, und schaltet die Sprungtaste auf PC und Controller?
 A5. My Cars: ist auf jedem Bild genau dein Auto mit Farbe, Muster und Effekt?
 A6. Auto vorne ausstellen: zeigt das Schild daneben Bild, Name, Geld pro Sekunde und Verkaufswert? Alles im Rahmen?
 A7. Server Party und Cash Bomb kaufen (zu zweit): Steht bei beiden groß der Name des Käufers, laut genug, Konfetti, Discokugeln, bekommen beide den Bonus, hört beides nach 3 min auf?
 A8. Golden Convoy: gehen beide Knöpfe?
-A9. Code 12345: Auto da, Schlusstrailer, Abspann, KEEP PLAYING, danach normal weiter?
+A9. Schluss (Codes sind aus, zum Testen Claude fragen): Auto da, Schlusstrailer, Abspann, KEEP PLAYING, danach normal weiter?
 A10. Rebirth 5: erscheint links das Feld FINAL GOAL, zählt es bei jedem gekauften Container?
 
 ## Neu im fünften Stand (zuerst in UEFN die Änderungen übertragen und das Spiel neu starten)

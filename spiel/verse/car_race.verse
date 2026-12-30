@@ -205,7 +205,8 @@ race_ui := class<unique>:
         ShiftPressed.Signal()
 
     # Name der Taste zum Schalten, je nachdem womit gerade gespielt wird. Xbox und PlayStation kann Verse nicht unterscheiden.
-    Key():string = if (UsesPad(Player)?) then "A / X" else if (UsesTouch(Player)?) then "SHIFT" else "SPACE"
+    # Springen: Leertaste, A oder X. Klick, LB, LT und RT schalten auch.
+    Key():string = if (UsesTouch(Player)?) then "SHIFT" else "JUMP"
     Press():string = if (UsesTouch(Player)?) then "TAP" else "PRESS"
 
     OnAnyKey(Message:widget_message):void = ShiftPressed.Signal()
@@ -223,7 +224,7 @@ race_ui := class<unique>:
         if (New <> LastKey, Now := View?):
             Changed := if (LastKey <> "") then true else false
             set LastKey = New
-            Now.KeyText.SetText(CarText(if (UsesPad(Player)?) then "PRESS  A / X  OR ANY TRIGGER" else if (UsesTouch(Player)?) then "TAP HERE" else "PRESS  SPACE  OR CLICK"))
+            Now.KeyText.SetText(CarText(if (UsesTouch(Player)?) then "TAP HERE TO SHIFT GEARS" else "PRESS JUMP TO SHIFT GEARS"))
             if (Changed?, not Teaching?, UI := GetPlayerUI[Player]):
                 UI.SetFocus(Now.Shift)
 

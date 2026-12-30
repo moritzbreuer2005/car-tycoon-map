@@ -61,7 +61,7 @@ AdBonus:float = 0.05
 FastRebirth:int = 4
 
 # NUR ZUM TESTEN: Cheat-Code auf der Seite Einstellungen im Handy. Vor dem Veroeffentlichen CheatsOn auf false.
-CheatsOn:logic = true
+CheatsOn:logic = false
 CheatCode:string = "1234"
 FinalCode:string = "12345"
 CheatMoney:float = 1000000000000.0

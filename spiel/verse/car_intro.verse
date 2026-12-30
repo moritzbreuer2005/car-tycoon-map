@@ -31,8 +31,7 @@ EndingShots()<transacts>:[]intro_shot = array:
     intro_shot{Title := "\"THE CAR WAS NEVER THE PRIZE\"", Line := "\"You were. Keep the keys\"", Seconds := 5.5}
     intro_shot{Title := "", Line := "One last ride...", Seconds := 6.5}
 
-# Abspann: Zeile mit X davor = Name bei X. CreditIcon false: nur die Namen (Epic-Regel 1.7 verlangt Rechte an fremden Marken).
-CreditIcon:logic = true
+# Abspann
 credit_page := struct:
     Head:string
     Names:[]string = array{}
@@ -121,11 +120,7 @@ intro_ui := class<unique>:
                 Rows := stack_box{Orientation := orientation.Vertical}
                 Rows.AddWidget(CreditRow(if (Part.Logo?) then UiPicture(CarArt.Textures.T_logo_yard, 1100.0, 550.0) else UiLabel(Part.Head, 96.0, MakeColorFromHex("FFCF4A"))))
                 for (Name : Part.Names):
-                    Pair := stack_box{Orientation := orientation.Horizontal}
-                    if (CreditIcon?):
-                        Pair.AddWidget(stack_box_slot{VerticalAlignment := vertical_alignment.Center, Padding := margin{Left := 0.0, Top := 0.0, Right := 26.0, Bottom := 0.0}, Widget := UiPicture(CarArt.Textures.T_credit_x, 72.0, 72.0)})
-                    Pair.AddWidget(stack_box_slot{VerticalAlignment := vertical_alignment.Center, Widget := UiLabel(Name, 68.0, MakeColorFromHex("FFFFFF"))})
-                    Rows.AddWidget(CreditRow(Pair))
+                    Rows.AddWidget(CreditRow(UiLabel(Name, 68.0, MakeColorFromHex("FFFFFF"))))
                 if (Part.Foot <> ""):
                     Rows.AddWidget(CreditRow(UiLabel(Part.Foot, 44.0, MakeColorFromHex("FFFFFF"))))
                 Place := UiFree(Rows, 0.5, 0.5, 0.0, 0.0, 0.5, 0.5)
