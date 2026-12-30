@@ -249,6 +249,10 @@ hud_view := class:
     IncomeBox:canvas
     LuckBox:canvas
     HintBox:canvas
+    # Eigene Leiste statt der von Fortnite: genau zwei Felder, Faeuste und Handy
+    SlotBox:canvas
+    HandsSlot:texture_block
+    PhoneSlot:texture_block
     # Letztes Ziel nach dem letzten Rebirth: Bild des letzten Wagens und Fortschritt
     GoalBox:canvas
     GoalLine:text_block
@@ -322,6 +326,8 @@ car_hud := class<unique>:
     var LastLuck:string = ""
     var LastHint:string = ""
     var LastGoal:string = ""
+    # 0 Faeuste, 1 Handy, -1 noch nichts gezeigt, -2 eigene Leiste aus
+    var SlotShown:int = -1
 
     Build():void =
         if (not View?, UI := GetPlayerUI[Player]):
@@ -347,6 +353,7 @@ car_hud := class<unique>:
         set LastLuck = ""
         set LastHint = ""
         set LastGoal = ""
+        set SlotShown = -1
         # Laufende Ausblendungen gelten nicht mehr.
         set ToastNumber += 1
         set CarNumber += 1
@@ -367,6 +374,14 @@ car_hud := class<unique>:
                 # Ab 10 ohne Nachkommastelle, sonst passt es nicht ins Feld.
                 Short := if (LuckText.Length >= 4, Cut := LuckText.Slice[0, LuckText.Length - 2]) then Cut else LuckText
                 Now.Luck.SetText(CarText("x{Short}"))
+
+    # Which wie SlotShown
+    ShowSlot(Which:int):void =
+        if (Which <> SlotShown, Now := View?):
+            set SlotShown = Which
+            Now.HandsSlot.SetImage(if (Which = 0) then CarArt.Textures.T_slot_hands_on else CarArt.Textures.T_slot_hands_off)
+            Now.PhoneSlot.SetImage(if (Which = 1) then CarArt.Textures.T_slot_phone_on else CarArt.Textures.T_slot_phone_off)
+            Arrange()
 
     # Leerer Text blendet das Ziel aus. Share 0.0 bis 1.0 fuellt den Balken.
     ShowGoal(Text:string, Share:float):void =
@@ -416,6 +431,7 @@ car_hud := class<unique>:
             UiShow(Now.PhoneBox, Free)
             UiShow(Now.HintBox, if (Free?, LastHint <> "") then true else false)
             UiShow(Now.GoalBox, if (Free?, LastGoal <> "") then true else false)
+            UiShow(Now.SlotBox, if (Free?, SlotShown >= -1) then true else false)
 
     # Meldung fuer einige Sekunden, oben in der Mitte, liegt immer ueber dem Album. Eine neue ersetzt die alte sofort.
     # Im Rennen keine, sie laege auf dem Fortschritt.
@@ -524,6 +540,12 @@ car_hud := class<unique>:
                 UiArea(UiPicture(CarArt.Textures.T_hud_hint, 812.0, 104.0), 0.0, 0.0, HintW, HintH)
                 UiText(NewHint, 440.0 * UiHintScale, 49.0 * UiHintScale, 0.5)
 
+        NewHandsSlot := UiPicture(CarArt.Textures.T_slot_hands_off, 112.0, 112.0)
+        NewPhoneSlot := UiPicture(CarArt.Textures.T_slot_phone_off, 112.0, 112.0)
+        NewSlotBox := canvas:
+            Slots := array:
+                UiArea(NewHandsSlot, 0.0, 0.0, 112.0, 112.0)
+                UiArea(NewPhoneSlot, 124.0, 0.0, 112.0, 112.0)
         NewGoalLine := UiLabel("", 20.0, White)
         NewGoalBar := UiFill(Gold, 1.0)
         NewGoalBox := canvas:
@@ -581,6 +603,7 @@ car_hud := class<unique>:
                 UiPinned(NewMoneyBox, 0.0, 0.0, UiLeft, UiTop, 452.0 * S, 124.0 * S)
                 UiPinned(NewIncomeBox, 0.0, 0.0, UiLeft, UiTop + 116.0 * S, 362.0 * S, 92.0 * S)
                 UiPinned(NewLuckBox, 0.0, 0.0, UiLeft, UiTop + 200.0 * S, 282.0 * S, 92.0 * S)
+                UiPinned(NewSlotBox, 1.0, 1.0, -UiPopupRight - 236.0, -172.0, 236.0, 112.0)
                 UiPinned(NewGoalBox, 0.0, 0.0, UiLeft, 290.0, 420.0, 136.0)
                 UiPinned(NewPhoneBox, 0.0, 0.5, UiLeft, -60.0, 120.0, 150.0)
                 UiPinned(NewHintBox, 0.5, 1.0, -0.5 * HintW, -UiHintUp, HintW, HintH)
@@ -593,6 +616,9 @@ car_hud := class<unique>:
             IncomeBox := NewIncomeBox
             LuckBox := NewLuckBox
             HintBox := NewHintBox
+            SlotBox := NewSlotBox
+            HandsSlot := NewHandsSlot
+            PhoneSlot := NewPhoneSlot
             GoalBox := NewGoalBox
             GoalLine := NewGoalLine
             GoalBar := NewGoalBar

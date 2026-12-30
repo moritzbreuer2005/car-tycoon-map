@@ -7,7 +7,7 @@
 - Party: Snd_Party (sounds/make_party.py, Lautstaerke 1.7), 4 Discokugeln, 8 Konfettigeraete. Cash Bomb (car_boost.Bomb, BombUntil): Geld x2 fuer alle, 3 min, multipliziert mit Cash Rush.
 - Konvoi: Convoy_Btn2 gegenueber. Ziel ab Rebirth 5: GoalLine/GoalShare, HUD ShowGoal, Rebirth-Seite im Handy.
 - Schlusstrailer: PlayEnding, Abspann mit KEEP PLAYING (30 s, dann von selbst). X-Logo ist raus, nur die Namen mit @.
-- Slots: Spitzhacken-Slot nimmt Unarmed nicht an, deshalb bDisableHarvestSlot = True und MaximumEquipmentSlots = 2 (65_slots.py, 65b_slots.py). Test 06:50: Faeuste lagen auf Platz 2, Handy fehlte. Seit 06:55 fuellt FillBar die Leiste neu (leeren, 0,3 s warten, Faeuste, Handy) und HoldPhone nimmt das Handy nach Start, Rennen und Tragen in die Hand. Im Protokoll steht dann 'Leiste gefuellt: Faeuste ja, Handy ja, Plaetze 2'.
+- Slots (07:05): bDisableHarvestSlot = True laesst das Handy aus der Leiste verschwinden (Bilder 06:50 und 06:57, der Code meldete trotzdem 'Handy ja'). Deshalb wieder False, Leiste 5 -> per Code 2 (Faeuste, Handy), wie im Test 06:29, der ging. Fortnites Leiste ist ausgeblendet (player_inventory, equipped_item), eigene Leiste SlotBox im HUD zeigt genau zwei Felder (SlotLoop). Auf Touch bleibt die von Fortnite. Protokollzeile: 'Leiste gefuellt: ...'.
 - Server-Perks: CallOut zeigt allen gross den Namen des Spielers (Party, Cash Bomb, letzter Wagen).
 - Bilder der echten Autos: look_build.py, scripts/90_look.py, 19b_look_tex.py, 11b_look_mat.py.
 
