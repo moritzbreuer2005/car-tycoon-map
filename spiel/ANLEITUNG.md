@@ -1,4 +1,4 @@
-# Car Tycoon: Anleitung für alle, die mitarbeiten
+# Garage to Glory: Anleitung für alle, die mitarbeiten
 
 Fortnite-Map (UEFN) für 1 bis 6 Spieler. Hebel ziehen, Container kaufen, in der Garage öffnen, das Auto auf die eigene Strecke bringen, Geld verdienen.
 
@@ -26,6 +26,8 @@ Das UEFN-Projekt selbst liegt nicht hier. Eingebaut wird nur auf Moritz' PC, von
 - `freund/<thema>`: eigene Arbeit, zum Beispiel `freund/balance` oder `freund/thumbnail`.
 
 ```
+git clone -b main https://github.com/moritzbreuer2005/car-tycoon-map.git   # nur beim ersten Mal
+cd car-tycoon-map
 git switch main
 git pull
 git switch -c freund/thema
