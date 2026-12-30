@@ -12,9 +12,11 @@ intro_shot := struct:
     Title:string
     Line:string
     Seconds:float
+    # Logo der Map gross ueber dem Bild
+    Logo:logic = false
 
 IntroShots()<transacts>:[]intro_shot = array:
-    intro_shot{Title := "UNCLE GUS IS RETIRING", Line := "He leaves you his race yard, one old car and $1,000", Seconds := 5.5}
+    intro_shot{Title := "UNCLE GUS IS RETIRING", Line := "He leaves you his race yard, one old car and $1,000", Seconds := 5.5, Logo := true}
     intro_shot{Title := "1. PULL THE LEVER", Line := "A truck brings a container. Like it? Buy it!", Seconds := 4.5}
     intro_shot{Title := "2. CARRY IT TO YOUR GARAGE", Line := "Wait for the timer, then open it: there is a car inside", Seconds := 5.0}
     intro_shot{Title := "3. BRING THE CAR TO YOUR TRACK", Line := "Drop it on the green field. It earns cash every lap", Seconds := 5.0}
@@ -50,17 +52,21 @@ intro_ui := class<unique>:
     var Root:?canvas = false
     var Title:?text_block = false
     var Line:?text_block = false
+    var LogoPicture:?texture_block = false
 
     Open():void =
         if (not Root?, UI := GetPlayerUI[Player]):
             NewTitle := UiLabel("", 64.0, MakeColorFromHex("FFCF4A"))
             NewLine := UiLabel("", 38.0, MakeColorFromHex("FFFFFF"))
+            NewLogo := UiPicture(CarArt.Textures.T_logo_yard, 960.0, 480.0)
+            UiShow(NewLogo, false)
             Skip := UiTextButton(UiLabel("SKIP", 34.0, MakeColorFromHex("FFFFFF")))
             New := canvas:
                 Slots := array:
                     # Kinobalken oben und unten ueber die ganze Breite
                     IntroBar(0.0, 90.0)
                     IntroBar(1.0, 230.0)
+                    UiFree(NewLogo, 0.5, 0.0, 0.0, 130.0, 0.5, 0.0)
                     UiFree(NewTitle, 0.5, 1.0, 0.0, -150.0, 0.5, 0.5)
                     UiFree(NewLine, 0.5, 1.0, 0.0, -78.0, 0.5, 0.5)
                     canvas_slot{Anchors := anchors{Minimum := vector2{X := 1.0, Y := 0.0}, Maximum := vector2{X := 1.0, Y := 0.0}}, Offsets := margin{Left := -60.0, Top := 120.0, Right := 0.0, Bottom := 0.0}, Alignment := vector2{X := 1.0, Y := 0.0}, SizeToContent := true, ZOrder := 9, Widget := Skip.Body}
@@ -68,6 +74,7 @@ intro_ui := class<unique>:
             set Root = option{New}
             set Title = option{NewTitle}
             set Line = option{NewLine}
+            set LogoPicture = option{NewLogo}
             UI.AddWidget(New, player_ui_slot{ZOrder := 25, InputMode := ui_input_mode.All})
             UI.SetFocus(Skip.Body)
 
@@ -84,12 +91,15 @@ intro_ui := class<unique>:
         if (Words := Title?, Below := Line?):
             Words.SetText(CarText(Shot.Title))
             Below.SetText(CarText(Shot.Line))
+        if (Picture := LogoPicture?):
+            UiShow(Picture, Shot.Logo)
 
     Close():void =
         if (Old := Root?):
             set Root = false
             set Title = false
             set Line = false
+            set LogoPicture = false
             if (UI := GetPlayerUI[Player]):
                 UI.RemoveWidget(Old)
 

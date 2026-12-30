@@ -1,3 +1,1 @@
-for n,k in(("P4_AdFace_1",212),("P4_AdFace_2",137)):
-    c=al()[n].static_mesh_component; c.set_material(0,unreal.load_asset(f"{R}/Materials/MI_look_{k:03d}")); out.append(str(c.get_material(0).get_name()))
-"\n".join(out)
+a=al()["P1_Intro_1"]; q=a.get_actor_location(); r=a.get_actor_rotation(); f=r.get_forward_vector(); f"POS {q.x} {q.y} {q.z} {q.x+f.x*1000} {q.y+f.y*1000} {q.z+f.z*1000}"
