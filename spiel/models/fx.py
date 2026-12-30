@@ -142,7 +142,7 @@ def build(i,st,base=None,theme=None):
 def boss():
     # 10 der letzte Wagen: noch flacher und breiter als alle anderen, eigene Karosserie
     c=cars; X=c.car(500,218,[(-1,82,90,.98),(-.5,90,99,1),(-.12,76,89,.96),(.36,68,79,.93),(.78,56,63,.92),(1,38,43,.88)],(-.46,-.14,.08,.48,121),284,40,"gold",10,None,"gold",
-        [c.lip("gold",17),c.lights("hood",0,.66,46,32),c.grille(23,11,.7,"black",2,"gold"),c.tail("bar",70,.7,12,9),c.wing(152,-.88,1.0,"white",cars.P,52),c.wing(112,-.95,.8,"dark",depth=30,ends=False),c.intakes(-.2,42,92,31),c.band(25,33,"gold",-.38,.38),c.stripes(.3,.95,16,7,"gold"),c.stripes(-.95,-.5,16,7,"gold"),c.slats(-.86,-.55,5,.42),c.scoop(.12,10,54,60),c.pipes(.45,2)],nose=(24,2),kind="y",cp=-.5)
+        [c.lip("gold",17),c.lights("hood",0,.66,46,32),c.grille(23,11,.7,"black",2,"gold"),c.brand("gus",42,None,7.5,40,"navy"),c.diff(5),c.tail("bar",70,.7,12,9),c.wing(152,-.88,1.0,"white",cars.P,52),c.wing(112,-.95,.8,"dark",depth=30,ends=False),c.intakes(-.2,42,92,31),c.band(25,33,"gold",-.38,.38),c.stripes(.3,.95,16,7,"gold"),c.stripes(-.95,-.5,16,7,"gold"),c.slats(-.86,-.55,5,.42),c.scoop(.12,10,54,60),c.pipes(.45,2)],nose=(24,2),kind="y",cp=-.5)
     return X
 def view_copy(m,paint=None):
     # fuer die Vorschau: Effektfarben als eigene Namen in der Palette

@@ -1,3 +1,9 @@
+# OFFEN 30.12.2026, 07:55: neue Autos fertig gebaut, NICHT in UEFN (UEFN war zu)
+- Wunsch: Designs krasser, Spassmarken, weniger kantig, Performance-Modus beachten. cars.py: runde Schultern, Ecken und Dachkanten, groessere Felgen, breitere Radhaeuser, Lichtstriche, Diffusor; je Marke eigene Plakette (MARK), Kennzeichen und Scheibenstreifen mit Namen (brand). edge.py: runde Linienschrift statt Pixelschrift.
+- Einbau: UEFN offen, keine Runde laeuft: bash scripts/design_v4.sh modelle, Kontrollbild, bash scripts/design_v4.sh bilder, bauen, speichern, pruefen. Alte Fassung: models/out_v3, out_fx_v3, out_mini_v3, out_edge_v3, src_v3.
+- Dreiecke je Auto 3100-3490 (vorher 2270-2600), letzter Wagen 3826. Alle Stufen haben volle Zahl (18_lods), also im Performance-Modus mit vollem Server auf Bildrate achten.
+- Eingereicht ist Version 6374-5105-9671 (07:15), noch mit den alten Autos. Die neuen kommen als Update.
+
 # AKTUELL 30.12.2026, 06:35: sechster Stand in UEFN, gebaut (SUCCESS), gespeichert, 392 Teile gueltig, IM SPIEL NICHT GETESTET
 - Testcodes sind seit 06:55 AUS (CheatsOn false in gen_tables.py). Zum Testen von Schluss und Rebirth voruebergehend auf true: 1234 = 1T Geld, 12345 = letzter Wagen.
 - Nach 28_fill.py, 26_ads.py, 26b_adinfo.py, 47b_end_cams.py, 57b_party.py oder 40b_convoy2.py muss neu verbunden werden: 51_wire_hulls.py, 51b_wire_end.py, 51c_wire_party.py. Diese Felder fehlen noch in 50_wire_map.py.

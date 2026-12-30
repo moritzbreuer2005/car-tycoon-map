@@ -1442,14 +1442,14 @@ true
 ]
 ],
 "dreiecke": {
-"EdgeWater": 1877,
+"EdgeWater": 1881,
 "EdgeCrane": 572,
-"EdgeShip": 894,
+"EdgeShip": 898,
 "EdgeStacks": 934,
 "EdgeCityA": 1700,
 "EdgeCityB": 846,
 "EdgeStand": 1800,
-"EdgeBoard": 562,
+"EdgeBoard": 632,
 "EdgeWheel": 2160,
 "EdgeBalloon": 298,
 "EdgeBridge": 862,
@@ -1457,7 +1457,7 @@ true
 "EdgeGrove": 636,
 "EdgeVerge": 498
 },
-"summe": 69179,
+"summe": 72477,
 "box": {
 "EdgeWater": [
 -2450,

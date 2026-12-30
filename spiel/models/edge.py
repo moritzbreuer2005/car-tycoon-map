@@ -44,6 +44,7 @@ class M(Base):
         # Busch oder Baumkrone; top = hellere obere Haelfte
         lo=0 if half else -90; q=[(r*math.cos(math.radians(lo+(90-lo)*i/k)),h*math.sin(math.radians(lo+(90-lo)*i/k))) for i in range(k+1)]
         s.lathe(x,y,z,q,(lambda j,i:(top if top and j>=k/2 else c,"Pal")),n,cap=False)
+import geo as _G; from cars import AB
 FONT={k:v.split("/") for k,v in dict(A="0110/1001/1111/1001/1001",B="1110/1001/1110/1001/1110",D="1110/1001/1001/1001/1110",E="1111/1000/1110/1000/1111",F="1111/1000/1110/1000/1000",
  H="1001/1001/1111/1001/1001",I="1/1/1/1/1",K="1001/1010/1100/1010/1001",L="1000/1000/1000/1000/1111",N="1001/1101/1011/1001/1001",O="0110/1001/1001/1001/0110",P="1110/1001/1110/1000/1000",
  R="1110/1001/1110/1010/1001",S="0111/1000/0110/0001/1110",T="11111/00100/00100/00100/00100",U="1001/1001/1001/1001/0110",W="10001/10001/10101/11011/10001",Y="10001/01010/00100/00100/00100").items()}
@@ -55,24 +56,15 @@ class Face:
     def rect(s,x0,y0,x1,y1,c,d=8,slot="Pal"): s.poly([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],c,d,slot)
     def disc(s,x,y,r,c,d=8,n=16,ry=None): s.poly([(x+r*math.cos(2*math.pi*i/n),y+(ry or r)*math.sin(2*math.pi*i/n)) for i in range(n)],c,d)
     def text(s,t,x,y,h,c,d=8):
-        # Blockschrift, gleiche Punkte werden zu grossen Rechtecken zusammengefasst
-        k=h/5; x-=(sum((len(FONT[q][0])+1 if q!=" " else 3) for q in t)-1)*k/2
+        # runde Linienschrift in denselben Feldern wie die fruehere Pixelschrift (gleiche Breite und Hoehe)
+        T=_G.M()
+        k=h/5; x-=(sum((len(FONT[q][0])+1 if q!=" " else 3) for q in t)-1)*k/2; sw=k*1.12
         for q in t:
             if q==" ": x+=3*k; continue
-            g=[list(r) for r in FONT[q]]; w=len(g[0])
-            for j in range(5):
-                for i in range(w):
-                    if g[j][i]!="1": continue
-                    e=i
-                    while e<w and g[j][e]=="1": e+=1
-                    v=j+1
-                    while v<5 and g[v][i]=="1": v+=1
-                    if v-j>e-i: e,f=i+1,v
-                    else: f=j+1
-                    for a in range(j,f):
-                        for b in range(i,e): g[a][b]="0"
-                    s.rect(x+i*k,y+(5-f)*k-h/2,x+e*k,y+(5-j)*k-h/2,c,d)
+            w=len(FONT[q][0]); W_=max(.01,w*k-sw); H_=h-sw
+            for p in AB[q]: T.stroke([(((a-.5)*W_ if q!="I" else 0)+x+w*k/2,(b/1.6-.5)*H_+y) for a,b in p],sw,s.P(0,0,d),s.u,(0,0,1),"white",1,s.f)
             x+=(w+1)*k
+        for v in T.t: s.m.face(list(v[:3]),c,s.f)
 def palm(m,x,y,z=0,h=420,k=1,seed=0,n=7):
     b=math.radians(seed*77); dx,dy=math.cos(b),math.sin(b); p=[(x+dx*q*q*h*.14,y+dy*q*q*h*.14,z+q*h) for q in(0,.5,1)]; r=[19*k,13*k,10*k]
     for i in range(2):
