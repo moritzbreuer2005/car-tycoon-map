@@ -1,3 +1,5 @@
-for n in("hands_on","hands_off","phone_on","phone_off"):
-    p=f"{R}/Textures/T_slot_{n}"; q=E.find_package_referencers_for_asset(p,False); out.append(f"{n} benutzt {len(q)} "+("bleibt" if q else "geloescht "+str(E.delete_asset(p))))
+i=next(a for a in S.get_all_level_actors() if a.get_name().startswith("IslandSettings"))
+for w in("CustomInventoryConfiguration","MaximumEquipmentSlots","bUseLatestHUD","bDisableHarvestSlot"):
+    for o in await options(i,w): out.append(str({k:o[k] for k in o if k not in("category",)})[:900])
+out+= [str(x) for x in E.list_assets("/Itemization",True,False)][:40]
 "\n".join(out)

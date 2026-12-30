@@ -444,7 +444,12 @@ car_manager := class(creative_device):
     CleanHud(Player:player):void =
         Hidden:[]hud_element_identifier = array{creative_hud_identifier_health{}, creative_hud_identifier_health_numbers{}, creative_hud_identifier_shields{}, creative_hud_identifier_shield_numbers{}}
         GetPlayspace().GetHUDController().HideElementsForPlayer(Player, Hidden)
+        ShowBar(Player)
         TwoSlots(Player)
+
+    # Fortnites eigene Leiste ausdruecklich einblenden: eine aeltere Fassung hatte sie ausgeblendet, und das kann nachwirken.
+    ShowBar(Player:player):void =
+        GetPlayspace().GetHUDController().ShowElementsForPlayer(Player, array{creative_hud_identifier_player_inventory{}, creative_hud_identifier_equipped_item{}})
 
     # Genau zwei Plaetze: Faeuste und Handy, Reihenfolge egal. Das Feld der Spitzhacke ist in den Insel-Einstellungen aus (bDisableHarvestSlot).
     TwoSlots(Player:player):void =
@@ -502,6 +507,7 @@ car_manager := class(creative_device):
                         Thing
                     Logger.Print("Leiste ergaenzt: Faeuste {HandsText}, Handy {HeldText}, Teile {All.Length}", ?Level := log_level.Warning)
                 if (Fresh?, Item := FindPhone[Me.Player]):
+                    ShowBar(Me.Player)
                     if (not Item.IsEquipped[]):
                         Item.Equip()
                     set Fresh = false
