@@ -1,4 +1,17 @@
-# IN ARBEIT 30.12.2026, 05:30: Sonderautos, End-Ferrari, Kalender. CODE NOCH NICHT IN UEFN, noch nicht gebaut
+# AKTUELL 30.12.2026, 06:00: fuenfter Stand in UEFN, gebaut (SUCCESS), gespeichert, 341 Teile gueltig, IM SPIEL NICHT GETESTET
+Grundlage: Fassung von vex 05:40 (sicherung_verse/uebernommen_0540), per git merge-file mit den Sonderautos zusammengefuehrt. Vor dem Kopieren nach Content IMMER mit der letzten uebernommenen Fassung vergleichen.
+- VOR DEM VEROEFFENTLICHEN: CheatsOn auf false (gen_tables.py; Code 1234 im Handy gibt 1T Geld).
+- SM_PlotBuild lebt nur in UEFN (vex und 63_schild_drehen.py haben es dort geaendert). NIE aus models/out neu importieren. Sicherung vor dem Drehen: sicherung_modelle/SM_PlotBuild_vex_0540.uasset.
+- 50_wire_map.py kennt die 8 Felder von vex nicht (ParkBuyButton ...) und will ParkedCars auf 12 setzen: nur mit --dry laufen lassen, bis die Tabelle ergaenzt ist.
+- Better Seats steht 45 Grad zu Rebirth (alle sechs Plaetze), um den Knopf gedreht.
+- Vorne ausstellen: nur noch selbst gewaehlt (MY CARS, Auto anklicken, FRONT 1/2) und nur Autos, die gerade fahren. Sonst leer, NextHint erinnert alle 45 s fuer 8 s. Schild heisst YOUR SHOW CAR.
+- Strecke: freie Plaetze fuellt das beste geparkte Auto; schlechtere Autos tauscht nur BEST CARS. Ausnahme: Auto Pull ab Rebirth 1 nimmt nach jeder Garage die besten.
+- Zwei Slots: 1 leere Haende = Epics Gegenstand Unarmed_Creative_V1_Common (GiveHands), 2 Handy. Spitzhacke wird entfernt. Offen: ob Unarmed locker dasteht oder die Faeuste hebt, und ob man damit andere schubsen kann.
+- Rennen: car_input.verse liest PreferredInputMethod. PC "PRESS SPACE OR CLICK", Controller "A (XBOX) / X (PS)", Touch "TAP HERE", wechselt mitten im Rennen. E, RB und R1 schalten auch. Xbox und PlayStation kann Verse nicht unterscheiden.
+- Handy reagiert manchmal nicht: nicht nachgestellt. Vermutung: wieder eingeblendete Seiten reichen Klicks auf freie Stellen ans Spiel weiter. Seiten entstehen jetzt bei jedem Wechsel neu, die Auswahl wird 0,25 s nach dem Oeffnen und mit Maus alle 3 s zurueckgeholt (LateFocus, Wake), Odds hat einen eigenen Knopf.
+- Ferraris Final_1 bis 4 stehen, Helm, Kiosk, Reifen an den Strassenenden, Bilder angesehen.
+
+## Sonderautos, End-Ferrari, Kalender (seit 06:00 in UEFN)
 Grundlage ist die Fassung im Projekt von 04:55 (jemand anderes: Haende, Tempo, Ausstell-Auswahl, Parkhaus, Boosts). Nie mehr alte Dateien aus verse/ darueberkopieren, vorher vergleichen. Sicherung: sicherung_verse/uebernommen_0455.
 - Modelle: models/fx.py -> out_fx (50 SM_Fx<Auto>_<3,5,6,7,8>, SM_Fx10_8 letzter Wagen, SM_Mini10). 3 = leichte Fassung fuer Strecke und Parkplatz. Import 10g_fx.py, alles zusammen fx_all.sh.
 - Bewegung steckt in den Materialien M_Fx, M_Aura, M_CarFx (55_fx.py), kein Niagara. Im Performance-Modus nicht getestet.
@@ -6,9 +19,8 @@ Grundlage ist die Fassung im Projekt von 04:55 (jemand anderes: Haende, Tempo, A
 - Tabellen von Hand gibt es nicht mehr, alles steht in car_data.json (gen_tables.py).
 - Handy: Collection mit zweitem Blatt SPECIAL, Odds mit 13 Zeilen, Rewards = Kalender 5 x 2 Tage (abholen statt automatisch; Tag 5 Epic-Auto, Tag 10 Mythic-Auto, danach von vorn).
 - Platz: world.py plaza() hat vier Sockel (+-1500, +-3250); Helm und Kiosk stehen jetzt bei y -8950, Reifen bei (-1420, 9000). Ferraris: 56_ferrari.py.
-- UEFN: Modelle, Materialien, 28 Bilder importiert. OFFEN: W_Plaza ist im Team durch "vex 1!" ausgecheckt, der Umbau wurde deshalb womoeglich zurueckgenommen. Danach: 10g_fx.py ONLYNEW="Plaza", 18_lods, 56_ferrari, 58_show (Bilder), Verse nach Content, bauen, 50_wire --dry, speichern, pruefen.
 
-# AKTUELL 30.12.2026, vierter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
+# Vorher 30.12.2026, vierter Stand in UEFN, gespeichert, IM SPIEL NICHT GETESTET
 - Handy in der Hand = Epics Signalfernsteuerung legendaer (52_remote.py: PhoneRemote, PhoneGranter; Code HoldPhone, Klick -> OnPhoneKey). Kein held_item_template noetig. Taste (Harvesting Tool) schaltet jetzt Handy / blosse Haende um (OnHandKey), das Menue geht per Klick auf; nur ohne Handy im Slot oeffnet die Taste das Menue.
 - Lebens- und Schildanzeige aus, Waffenleiste hat 2 Slots, Handy und leer = blosse Haende (CleanHud, TwoSlots in car_manager.verse). Nicht im Spiel getestet.
 - Tragen schneller: Geraet CarryBoost x1.25 (47_phone_boost.py "CARRY=..."). Wunsch = Mitte zwischen Tragetempo und normal; die Bremse ist nicht auslesbar, 1.25 ist geschaetzt.

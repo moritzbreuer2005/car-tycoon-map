@@ -59,4 +59,13 @@ ConvoyGoals:[]int = array{12, 26, 42}
 AdBonus:float = 0.05
 # Ab diesem Rebirth ist man auch auf dem eigenen Platz immer schnell
 FastRebirth:int = 4
+
+# NUR ZUM TESTEN: Cheat-Code auf der Seite Einstellungen im Handy. Vor dem Veroeffentlichen CheatsOn auf false.
+CheatsOn:logic = true
+CheatCode:string = "1234"
+CheatMoney:float = 1000000000000.0
+
+# Computergegner im Drag-Rennen: Stufe 0 bis BotTop. Sieg +1, Niederlage -2 (nachgerechnet mit scripts/race_sim.py)
+BotStart:int = 2
+BotTop:int = 8
 TrackShape:[]tuple(float, float) = array{(1450.0, 900.0), (1346.2, 1415.3), (1074.6, 1863.1), (660.5, 2186.7), (156.6, 2332.4), (-366.5, 2298.3), (-841.3, 2073.1), (-1202.8, 1694.0), (-1414.7, 1213.3), (-1450.0, 686.4), (-1450.0, 157.6), (-1450.0, -371.2), (-1450.0, -900.0), (-1346.2, -1415.3), (-1074.6, -1863.1), (-660.5, -2186.7), (-156.6, -2332.4), (366.5, -2298.3), (841.3, -2073.1), (1202.8, -1694.0), (1414.7, -1213.3), (1450.0, -686.4), (1450.0, -157.6), (1450.0, 371.2)}

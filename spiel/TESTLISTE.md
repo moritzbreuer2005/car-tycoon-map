@@ -1,21 +1,31 @@
-# Testliste, dritter Test
+# Testliste, fünfter Stand
 
 Pro Punkt reicht "geht" oder "geht nicht" + kurz was passiert, am besten mit Clip.
 Einstellung: 1080p, einmal Performance-Modus, einmal normal.
 
-## Ganz neu (zuerst in UEFN die Änderungen übertragen)
+## Neu im fünften Stand (zuerst in UEFN die Änderungen übertragen und das Spiel neu starten)
+Tipp: Im Handy unter Settings den Code 1234 eingeben, das gibt viel Geld zum Testen.
+1. Handy: 2 Minuten lang alle Seiten mehrmals wechseln, auch auf leere Stellen klicken. Reagiert danach noch jeder Knopf? Wenn nicht: welche Seite, was war der letzte Klick?
+2. Slots: Genau zwei, Slot 1 leere Hände, Slot 2 Handy? Steht die Figur mit leeren Händen locker da? Kann man andere schubsen?
+3. Rennen am PC: Steht dort SPACE OR CLICK, und schaltet beides?
+4. Rennen mit Controller: Steht dort A (XBOX) / X (PS), und schaltet die Taste? Wechselt die Anzeige, wenn man das Gerät mitten im Rennen wechselt?
+5. Ausstellplätze vorne: Bleiben sie leer, bis du ein Auto wählst (My Cars, Auto anklicken, FRONT 1)? Geht es nur mit Autos von der Strecke?
+6. Better Seats: Steht schräg, Preis und Stufe sitzen richtig, Knopf geht?
+7. Sonderfarben: Nach Rebirth 2 kommt Neon, nach 3 Chrome, nach 4 Lava, nach 5 Galaxy, vorher nie?
+8. Ferraris: Vier Stück zwischen den Plots, bewegen sich die Effekte? Im Performance-Modus auch?
+9. Daily Reward: Zeigt der Kalender 10 Tage, lässt sich Tag 1 abholen und danach nicht noch einmal?
+
+## Vom vierten Stand
 A. Schriften: Stehen auf allen Schildern wieder Preise, Zahlen und Texte?
 B. Tragen: Hält die Figur das kleine Auto mit den Armen über dem Kopf? Bist du dabei zu langsam? Verschwindet es beim Abgeben?
 C. Container: 10-mal ziehen und dabei dranstehen oder draufspringen. Nimmt er dich noch mit?
 D. Riesen-Skin: Schwebt er ohne Plattform, Name oben, Verdienst unten? Vom anderen Ende der Map lesbar?
-E. Werbeplätze: Stehen ab 4 Autos links und rechts vom Eingang deine 2 besten?
 F. Golden Convoy: Siehst du den Kegel von überall? Läuft der Countdown?
 G. Klettern: Geht es nirgends mehr? Bleibst du irgendwo hängen?
 H. Unsichtbare Wände: Kommst du irgendwo hinter die Plätze?
 I. Handy: Geht es jedes Mal zu, auch mit Klick daneben? Sind die grauen Teile weg?
 
 J. Handy in der Hand: Hältst du das orange Funkgerät? Öffnet ein Klick damit das Menü? Kommt es nach dem Tragen und nach einem Rennen wieder?
-M. Lebensanzeige weg? Nur zwei Slots zu sehen (Handy und leer)? Lässt sich der leere Slot anwählen? Spitzhacken-Taste: Handy weg (bloße Hände) und wieder da? Danach auch nach einem Respawn prüfen.
 N. Tragen mit Auto: Tempo gut, zu langsam oder zu schnell?
 O. Auto Pull an: Reagieren Hebel, Kaufen, Garagen und Upgrades noch? Wenn nicht: welcher Knopf, und kommt eine rote Meldung?
 P. Musik: laut genug?

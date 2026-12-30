@@ -136,6 +136,18 @@ UiLabel(Text:string, Size:float, Tone:color):text_block =
 UiFill(Tone:color, Opacity:type{_X:float where 0.0 <= _X, _X <= 1.0}):color_block =
     color_block{DefaultColor := Tone, DefaultOpacity := Opacity}
 
+# Feste Ebenen. Was auf derselben Ebene liegt, fasst Fortnite nach Bild zusammen und zeichnet es dort, wo das Bild zum
+# ERSTEN Mal vorkommt. Eine Kartenfarbe, die erst spaeter auftaucht, deckt dann alle Autobilder zu, die es davor schon gab.
+# Deshalb nie zwei Bilder uebereinander auf derselben Ebene:
+# 0 Tafel (UiArea), 1 Kachel auf einer Tafel, 2 Bild, 3 Abzeichen, 4 Schild (UiFree), 5 Text (UiText), 6 Knopf
+UiOnTop(Slot:canvas_slot, Height:type{_X:int where 0 <= _X, _X <= 2147483647}):canvas_slot =
+    canvas_slot{Anchors := Slot.Anchors, Offsets := Slot.Offsets, Alignment := Slot.Alignment, SizeToContent := Slot.SizeToContent, ZOrder := Height, Widget := Slot.Widget}
+
+UiTile(Item:widget, X:float, Y:float, W:float, H:float):canvas_slot = UiOnTop(UiArea(Item, X, Y, W, H), 1)
+UiImage(Item:widget, X:float, Y:float, W:float, H:float):canvas_slot = UiOnTop(UiArea(Item, X, Y, W, H), 2)
+UiBadge(Item:widget, X:float, Y:float, W:float, H:float):canvas_slot = UiOnTop(UiArea(Item, X, Y, W, H), 3)
+UiPress(Item:widget, X:float, Y:float, W:float, H:float):canvas_slot = UiOnTop(UiArea(Item, X, Y, W, H), 6)
+
 # Feste Groesse, Ecke links oben relativ zum Ankerpunkt (0 bis 1 des Bildschirms).
 UiPinned(Item:widget, AnchorX:float, AnchorY:float, X:float, Y:float, W:float, H:float):canvas_slot =
     canvas_slot:
@@ -154,10 +166,11 @@ UiFree(Item:widget, AnchorX:float, AnchorY:float, X:float, Y:float, PivotX:float
         Offsets := margin{Left := X, Top := Y, Right := 0.0, Bottom := 0.0}
         Alignment := vector2{X := PivotX, Y := PivotY}
         SizeToContent := true
+        ZOrder := 4
         Widget := Item
 
 # Text in einem Feld: Y ist die Mitte der Zeile.
-UiText(Item:widget, X:float, Y:float, PivotX:float):canvas_slot = UiFree(Item, 0.0, 0.0, X, Y, PivotX, 0.5)
+UiText(Item:widget, X:float, Y:float, PivotX:float):canvas_slot = UiOnTop(UiFree(Item, 0.0, 0.0, X, Y, PivotX, 0.5), 5)
 
 UiLayer(Item:widget, Edge:float):overlay_slot =
     overlay_slot{Widget := Item, HorizontalAlignment := horizontal_alignment.Fill, VerticalAlignment := vertical_alignment.Fill, Padding := margin{Left := Edge, Top := Edge, Right := Edge, Bottom := Edge}}
@@ -514,7 +527,7 @@ car_hud := class<unique>:
         NewCarBox := canvas:
             Slots := array:
                 UiArea(NewPanel, 0.0, 0.0, 552.0 * S, 338.0 * S)
-                UiArea(NewPicture, 38.0 * S, 118.0 * S, 218.0 * S, 164.0 * S)
+                UiImage(NewPicture, 38.0 * S, 118.0 * S, 218.0 * S, 164.0 * S)
                 UiText(NewMake, 399.0 * S, 134.0 * S, 0.5)
                 UiText(NewModel, 399.0 * S, 190.0 * S, 0.5)
                 UiText(NewCarIncome, 399.0 * S, 256.0 * S, 0.5)
@@ -537,7 +550,7 @@ car_hud := class<unique>:
                 UiPinned(NewRewardBox, 1.0, 0.0, -UiPopupRight - 552.0 * S, UiPopupTop + 344.0 * S, 552.0 * S, 180.0 * S)
         hud_view:
             Root := NewRoot
-            ToastRoot := canvas{Slots := array{UiFree(NewToastBox, 0.5, 0.0, 0.0, UiTop, 0.5, 0.0), UiFree(NewBannerBox, 0.5, 0.0, 0.0, 200.0, 0.5, 0.0)}}
+            ToastRoot := canvas{Slots := array{UiFree(NewToastBox, 0.5, 0.0, 0.0, UiTop, 0.5, 0.0), UiOnTop(UiFree(NewBannerBox, 0.5, 0.0, 0.0, 200.0, 0.5, 0.0), 5)}}
             MoneyBox := NewMoneyBox
             IncomeBox := NewIncomeBox
             LuckBox := NewLuckBox
@@ -621,14 +634,14 @@ car_hud := class<unique>:
                     overlay_slot{Widget := NewText, HorizontalAlignment := horizontal_alignment.Center, VerticalAlignment := vertical_alignment.Center, Padding := margin{Left := 6.0, Top := 0.0, Right := 6.0, Bottom := 0.0}}
             set NewCells += array{album_cell{Rarity := Column, Tile := NewTile, Picture := NewPicture, Chip := NewChip, ChipText := NewText}}
             set AllSlots += array:
-                UiArea(NewTile, X * S, Y * S, 118.0 * S, 138.0 * S)
-                UiArea(NewPicture, (X + 14.0) * S, (Y + 32.0) * S, 90.0 * S, 68.0 * S)
+                UiTile(NewTile, X * S, Y * S, 118.0 * S, 138.0 * S)
+                UiImage(NewPicture, (X + 14.0) * S, (Y + 32.0) * S, 90.0 * S, 68.0 * S)
                 UiFree(NewChip, 0.0, 0.0, (X + 114.0) * S, (Y + 134.0) * S, 1.0, 1.0)
         set AllSlots += array:
-            UiArea(MergeButton.Body, 42.0 * S, 952.0 * S, 432.0 * S, 112.0 * S)
-            UiArea(SellButton.Body, 482.0 * S, 952.0 * S, 572.0 * S, 112.0 * S)
-            UiArea(MusicButton.Body, 1226.0 * S, 960.0 * S, 324.0 * S, 92.0 * S)
-            UiArea(CloseButton.Body, 1566.0 * S, 952.0 * S, 312.0 * S, 112.0 * S)
+            UiPress(MergeButton.Body, 42.0 * S, 952.0 * S, 432.0 * S, 112.0 * S)
+            UiPress(SellButton.Body, 482.0 * S, 952.0 * S, 572.0 * S, 112.0 * S)
+            UiPress(MusicButton.Body, 1226.0 * S, 960.0 * S, 324.0 * S, 92.0 * S)
+            UiPress(CloseButton.Body, 1566.0 * S, 952.0 * S, 312.0 * S, 112.0 * S)
         Page := canvas{Slots := AllSlots}
         album_view:
             Root := canvas{Slots := array{UiPinned(Page, 0.5, 0.5, -960.0 * S, UiAlbumTop, 1920.0 * S, 1080.0 * S)}}

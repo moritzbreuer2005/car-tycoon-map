@@ -36,6 +36,15 @@ car_save := class<final><persistable>:
     ParkFloors:int = 0
     # Gekaufte Container seit dem letzten Rebirth ohne den letzten Wagen
     SinceFinal:int = 0
+    # 0 aus bis 5 laut
+    MusicLevel:int = 5
+    # Boostkaeufe seit dem letzten Rebirth
+    CashBuys:int = 0
+    TurboBuys:int = 0
+    MysteryBuys:int = 0
+    PartyBuys:int = 0
+    # Tutorial des Drag-Rennens schon gesehen
+    RaceSeen:logic = false
 
 var CarSaves:weak_map(player, car_save) = map{}
 

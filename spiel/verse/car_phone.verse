@@ -8,14 +8,14 @@ using { /Verse.org/Simulation }
 
 # ============================================================================
 # Oranges Handy: ein Menue mit zehn Seiten. Zeigt nur an und meldet Knoepfe, rechnet nichts.
-# Der Rahmen steht einmal, jede Seite entsteht beim ersten Besuch und wird danach nur ein- und ausgeblendet.
+# Der Rahmen steht einmal, jede Seite entsteht bei jedem Besuch neu.
 # Beim Schliessen verschwindet alles. Knoepfe werden nie ausgeblendet, nur dunkler, sonst verliert der Controller die Auswahl.
 # Bilder: phone_out/T_phone_*.png (gemalt von phone_preview/make_art.py). Bausteine Ui... aus car_hud.verse.
 # Vorschau: phone_preview/preview.py liest die Masse Ph... und prueft die Textbreiten.
 # Alle Masse in Bildpunkten bei 1080p, von der linken oberen Ecke des Handys (1400 x 900). Passt so auch in 4:3.
 # ============================================================================
 phone_page := enum{Home, Cars, Collection, Upgrades, Rebirth, Rewards, Auto, Race, Odds, Settings, Boosts}
-phone_action := enum{BestCars, MergeAll, SellParked, BuyTruck, BuyTrack, BuySeats, BuyGarage, DoRebirth, ClaimGift, ClaimDaily, ToggleAuto, RaceBot, RacePlayer, ToggleMusic, ReplayIntro, BuyParking, BuyLuckBoost, BuyMagnet, BuySpeed, FrontOne, FrontTwo, SellOne, SellKind}
+phone_action := enum{BestCars, MergeAll, SellParked, BuyTruck, BuyTrack, BuySeats, BuyGarage, DoRebirth, ClaimGift, ClaimDaily, ToggleAuto, RaceBot, RacePlayer, MusicUp, MusicDown, Cheat, ReplayIntro, BuyParking, BuyLuckBoost, BuyMagnet, BuySpeed, BuyCash, BuyTurbo, BuyMystery, BuyParty, RaceHelp, FrontOne, FrontTwo, SellOne, SellKind}
 
 # Level: 0 normal, 1 Golden, 2 Diamond. Income fertig geschrieben, zum Beispiel "$215/s".
 # Worth ist der Verkaufspreis fuer eins, Front der Wunschplatz vorne ("1", "2", "1 + 2" oder leer).
@@ -53,7 +53,7 @@ phone_state := struct:
     Counts:[]int = array{}
     # Laster, Strecke, Tribuene, Garage
     Upgrades:[]phone_upgrade = array{}
-    # Glueck, Magnet, Tempo. Level ist hier die Restzeit
+    # Glueck, Magnet, Tempo, Geld, Garage, Zufall, Party. Level ist hier die Restzeit
     Boosts:[]phone_upgrade = array{}
     # Nummer des naechsten Rebirths. RebirthPrice ist leer, wenn alle geschafft sind
     RebirthNumber:int = 0
@@ -71,7 +71,8 @@ phone_state := struct:
     Won:logic = false
     GiftReady:logic = false
     Auto:logic = false
-    Music:logic = true
+    # 0 aus bis 5 laut
+    Music:int = 5
     RaceWins:int = 0
     RaceText:string = ""
     # Bei genau acht Zeilen: drei Serien, dann fuenf Seltenheiten
@@ -191,7 +192,7 @@ PhoneButton(Image:texture, W:float, H:float):phone_button =
     New
 
 # X, Y, W, H gelten fuer das Bild; der Rahmen steht 5 ueber.
-PhoneSpot(Item:phone_button, X:float, Y:float, W:float, H:float):canvas_slot = UiArea(Item.Body, X - 5.0, Y - 5.0, W + 10.0, H + 10.0)
+PhoneSpot(Item:phone_button, X:float, Y:float, W:float, H:float):canvas_slot = UiPress(Item.Body, X - 5.0, Y - 5.0, W + 10.0, H + 10.0)
 
 # Kleines farbiges Schild mit Text, so breit wie der Text.
 phone_chip := class<unique>:
@@ -217,6 +218,11 @@ phone_go := class:
     Phone:car_phone
     Index:int
     OnPress(Message:widget_message):void = Phone.ShowPage(Index, true)
+
+phone_digit := class:
+    Phone:car_phone
+    Digit:int
+    OnPress(Message:widget_message):void = Phone.TypeDigit(Digit)
 
 # ---------------------------------------------------------------------------- Seiten
 
@@ -339,7 +345,7 @@ phone_cars := class(phone_view):
             Detail.Kind.Write("{LevelName} {RarityName}")
             Detail.Income.Write("EARNS {Car.Income}")
             Detail.Owned.Write("YOU OWN {Car.Count}   DRIVING {Car.Driving}   PARKED {Max(0, Car.Count - Car.Driving)}")
-            Detail.Front.Write(if (Car.Front = "") then "In front of your plot: +5% cash, seen by all" else "STANDS IN FRONT, PLACE {Car.Front}")
+            Detail.Front.Write(if (Car.Front = "") then "Pick it from your track for the front: +5% cash" else "STANDS IN FRONT, PLACE {Car.Front}")
             Detail.FrontOne.Write(if (Car.Front = "1" or Car.Front = "1 + 2") then "REMOVE 1" else "FRONT 1")
             Detail.FrontTwo.Write(if (Car.Front = "2" or Car.Front = "1 + 2") then "REMOVE 2" else "FRONT 2")
             Detail.SellOne.Write("SELL 1  {FormatCash(Car.Worth)}")
@@ -475,14 +481,19 @@ phone_upgrades := class(phone_view):
             Offer.Price.Write(New.Price)
             Offer.Buy.SetReady(New.CanBuy)
 
+phone_boost := class<unique>:
+    Effect:phone_text
+    # Preis, bei einem laufenden Boost die Restzeit
+    Price:phone_text
+    Buy:phone_button
+
 phone_boosts := class(phone_view):
-    Offers:[]phone_offer
+    Offers:[]phone_boost
 
     Fill<override>(State:phone_state):void =
         for (Index -> Offer : Offers, New := State.Boosts[Index]):
-            Offer.Level.Write(New.Level)
             Offer.Effect.Write(New.Effect)
-            Offer.Price.Write(New.Price)
+            Offer.Price.Write(if (New.Level = "") then New.Price else New.Level)
             Offer.Buy.SetReady(New.CanBuy)
 
 phone_rebirth := class(phone_view):
@@ -599,8 +610,13 @@ phone_odds := class(phone_view):
         Mythic.Write("MYTHIC FOR SURE IN {State.ToMythic}")
 
 phone_settings := class(phone_view):
-    Switch:phone_switch
-    Fill<override>(State:phone_state):void = Switch.Turn(State.Music)
+    Phone:car_phone
+    Music:phone_text
+    Code:phone_text
+
+    Fill<override>(State:phone_state):void =
+        Music.Write(if (State.Music <= 0) then "OFF" else "{State.Music}/5")
+        Code.Write(Phone.CodeLine())
 
 # "Porsh Carreirra" -> "Carreirra"
 PhoneModel(Name:string)<transacts>:string =
@@ -615,7 +631,7 @@ PhoneTone(Hex:string)<transacts>:string =
 
 # ---------------------------------------------------------------------------- Rahmen
 
-phone_shell := class:
+phone_shell := class<unique>:
     Root:canvas
     # Hier liegen die Seiten
     Stage:canvas
@@ -637,6 +653,32 @@ car_phone := class<unique>:
     var Latest:phone_state = phone_state{}
     # Schluessel des Autos in der Einzelansicht, der Manager liest ihn beim Verkaufen und Aufstellen
     var Picked:int = -1
+
+    # Cheat-Code auf der Seite Einstellungen (CheatsOn in car_tables.verse)
+    var Code:string = ""
+    var CodeNote:string = ""
+
+    CodeLine():string =
+        if (Code = "", CodeNote <> ""):
+            CodeNote
+        else:
+            var Line:string = Code
+            for (Blank := Code.Length..CheatCode.Length - 1):
+                set Line = "{Line}-"
+            Line
+
+    TypeDigit(Digit:int):void =
+        set CodeNote = ""
+        set Code = "{Code}{Digit}"
+        if (Code.Length >= CheatCode.Length):
+            if (Code = CheatCode):
+                set CodeNote = "CODE OK"
+                Pressed.Signal(phone_action.Cheat)
+            else:
+                set CodeNote = "WRONG CODE"
+            set Code = ""
+        if (View := Views[At]):
+            View.Fill(Latest)
 
     FocusOn(Item:widget):void =
         if (IsOpen()?, UI := GetPlayerUI[Player]):
@@ -665,6 +707,7 @@ car_phone := class<unique>:
             First.Fill(State)
             UI.AddWidget(New.Root, player_ui_slot{ZOrder := 12, InputMode := ui_input_mode.All})
             FocusTab(Index)
+            spawn{LateFocus(New)}
 
     # Schreibt nur geaenderte Texte und Bilder der sichtbaren Seite. Bei geschlossenem Handy ohne Wirkung.
     Refresh(State:phone_state):void =
@@ -680,6 +723,8 @@ car_phone := class<unique>:
             set Shell = false
             set Views = map{}
             set Latest = phone_state{}
+            set Code = ""
+            set CodeNote = ""
             if (UI := GetPlayerUI[Player]):
                 UI.RemoveWidget(Old.Root)
             Closed.Signal()
@@ -688,24 +733,35 @@ car_phone := class<unique>:
     ShowPage(Index:int, Focus:logic):void =
         if (Frame := Shell?):
             if (Index <> At, Title := PhoneTitles()[Index]):
+                # Die alte Seite kommt ganz weg und die neue entsteht frisch. Eine wieder eingeblendete Seite faengt Klicks auf
+                # freie Stellen ab und gibt sie ans Spiel weiter, danach reagierte manchmal kein Knopf mehr.
                 if (Old := Views[At]):
-                    UiShow(Old.Root, false)
+                    Frame.Stage.RemoveWidget(Old.Root)
                 if (Mark := Frame.Marks[At]):
                     UiShow(Mark, false)
                 if (Mark := Frame.Marks[Index]):
                     UiShow(Mark, true)
                 set At = Index
                 Frame.Title.SetImage(Title)
-                if (Known := Views[Index]):
-                    UiShow(Known.Root, true)
-                else:
-                    New := MakeView(Index)
-                    if (set Views[Index] = New) {}
-                    Frame.Stage.AddWidget(UiArea(New.Root, 0.0, 0.0, PhW, PhH))
+                New := MakeView(Index)
+                set Views = map{Index => New}
+                Frame.Stage.AddWidget(UiArea(New.Root, 0.0, 0.0, PhW, PhH))
             if (View := Views[Index]):
                 View.Fill(Latest)
             if (Focus?):
                 FocusTab(Index)
+
+    # Direkt nach dem Oeffnen ist das Handy noch nicht gezeichnet, dann geht die erste Auswahl manchmal verloren.
+    LateFocus(Frame:phone_shell)<suspends>:void =
+        Sleep(0.25)
+        if (Shell? = Frame):
+            FocusTab(At)
+
+    # Holt mit Maus und Tastatur die Auswahl zurueck ins Handy, falls ein Klick daneben sie ans Spiel gegeben hat.
+    # Mit dem Controller nicht, dort wuerde die Auswahl unter dem Daumen wegspringen.
+    Wake():void =
+        if (IsOpen()?, not UsesPad(Player)?):
+            FocusTab(At)
 
     FocusTab(Index:int):void =
         if (Frame := Shell?, Tab := Frame.Tabs[Index], UI := GetPlayerUI[Player]):
@@ -747,15 +803,15 @@ car_phone := class<unique>:
         CloseButton.Body.OnClick().Subscribe(OnClose)
         var AllSlots:[]canvas_slot = array:
             UiArea(UiPicture(CarArt.Textures.T_phone_frame, PhW, PhH), 0.0, 0.0, PhW, PhH)
-            # Vor den Knoepfen des Rahmens: eine wieder eingeblendete Seite ist so gross wie das Handy und faengt alle Klicks darunter ab.
-            UiArea(NewStage, 0.0, 0.0, PhW, PhH)
-            PhoneSpot(BackButton, 72.0, 52.0, 96.0, 96.0)
-            UiArea(NewTitle, 180.0, 52.0, 440.0, 96.0)
-            PhoneSpot(ForthButton, 630.0, 52.0, 96.0, 96.0)
-            UiText(NewCash.Block, 826.0, 82.0, 0.0)
-            UiText(NewIncome.Block, 826.0, 121.0, 0.0)
-            UiText(NewLuck.Block, 1094.0, 100.0, 0.0)
-            PhoneSpot(CloseButton, 1236.0, 52.0, 96.0, 96.0)
+            # Unter den Knoepfen des Rahmens: eine wieder eingeblendete Seite ist so gross wie das Handy und faengt alle Klicks darunter ab.
+            UiOnTop(UiArea(NewStage, 0.0, 0.0, PhW, PhH), 1)
+            UiOnTop(PhoneSpot(BackButton, 72.0, 52.0, 96.0, 96.0), 3)
+            UiOnTop(UiArea(NewTitle, 180.0, 52.0, 440.0, 96.0), 2)
+            UiOnTop(PhoneSpot(ForthButton, 630.0, 52.0, 96.0, 96.0), 3)
+            UiOnTop(UiText(NewCash.Block, 826.0, 82.0, 0.0), 2)
+            UiOnTop(UiText(NewIncome.Block, 826.0, 121.0, 0.0), 2)
+            UiOnTop(UiText(NewLuck.Block, 1094.0, 100.0, 0.0), 2)
+            UiOnTop(PhoneSpot(CloseButton, 1236.0, 52.0, 96.0, 96.0), 3)
         var NewTabs:[]phone_button = array{}
         var NewMarks:[]texture_block = array{}
         for (Number -> Image : PhoneApps()):
@@ -767,8 +823,8 @@ car_phone := class<unique>:
             set NewMarks += array{Mark}
             set NewTabs += array{Tab}
             set AllSlots += array:
-                UiArea(Mark, X - 5.0, 748.0, 110.0, 110.0)
-                PhoneSpot(Tab, X + 5.0, 758.0, 90.0, 90.0)
+                UiOnTop(UiArea(Mark, X - 5.0, 748.0, 110.0, 110.0), 2)
+                UiOnTop(PhoneSpot(Tab, X + 5.0, 758.0, 90.0, 90.0), 3)
         Body := canvas{Slots := AllSlots}
         # Ein Klick neben das Handy schliesst es auch.
         Outside := button:
@@ -785,7 +841,7 @@ car_phone := class<unique>:
             SizeToContent := false
             Widget := Outside
         phone_shell:
-            Root := canvas{Slots := array{Everywhere, UiPinned(Body, 0.5, 0.0, -0.5 * PhW, PhTop, PhW, PhH)}}
+            Root := canvas{Slots := array{Everywhere, UiOnTop(UiPinned(Body, 0.5, 0.0, -0.5 * PhW, PhTop, PhW, PhH), 1)}}
             Stage := NewStage
             Title := NewTitle
             Cash := NewCash
@@ -856,7 +912,7 @@ car_phone := class<unique>:
         NewList := canvas{Slots := Slots}
         NewDetail := MakeDetail()
         UiShow(NewDetail.Root, false)
-        NewRoot := canvas{Slots := array{UiArea(NewList, 0.0, 0.0, PhW, PhH), UiArea(NewDetail.Root, 0.0, 0.0, PhW, PhH)}}
+        NewRoot := canvas{Slots := array{UiArea(NewList, 0.0, 0.0, PhW, PhH), UiTile(NewDetail.Root, 0.0, 0.0, PhW, PhH)}}
         New := phone_cars{Root := NewRoot, Phone := Self, List := NewList, Detail := NewDetail, Cards := NewCards, OnRoad := NewTrack, Parked := NewParked, PageText := NewPage, Earlier := BackButton, Later := ForthButton}
         BackButton.Body.OnClick().Subscribe(New.OnBack)
         ForthButton.Body.OnClick().Subscribe(New.OnForth)
@@ -876,7 +932,7 @@ car_phone := class<unique>:
         var Labels:[]phone_text = array{}
         var Slots:[]canvas_slot = array:
             UiArea(UiPicture(CarArt.Textures.T_phone_wide, 1264.0, 456.0), 72.0, 170.0, 1264.0, 456.0)
-            UiArea(NewPicture, 110.0, 236.0, 420.0, 315.0)
+            UiImage(NewPicture, 110.0, 236.0, 420.0, 315.0)
             UiText(NewName.Block, 570.0, 232.0, 0.0)
             UiText(NewKind.Block, 570.0, 306.0, 0.0)
             UiText(NewIncome.Block, 570.0, 376.0, 0.0)
@@ -887,9 +943,9 @@ car_phone := class<unique>:
             Item := UiTextButton(Label.Block)
             Item.Body.OnClick().Subscribe(phone_tap{Phone := Self, Action := Action}.OnPress)
             set Labels += array{Label}
-            set Slots += array{UiArea(Item.Body, (array{72.0, 262.0, 452.0, 742.0})[Index] or 0.0, 645.0, if (Index < 2) then 180.0 else if (Index = 2) then 280.0 else 330.0, 92.0)}
+            set Slots += array{UiPress(Item.Body, (array{72.0, 262.0, 452.0, 742.0})[Index] or 0.0, 645.0, if (Index < 2) then 180.0 else if (Index = 2) then 280.0 else 330.0, 92.0)}
         LeaveButton := UiTextButton(PhoneLabel("ALL CARS", PhText, "FFE47A"))
-        set Slots += array{UiArea(LeaveButton.Body, 1082.0, 645.0, 254.0, 92.0)}
+        set Slots += array{UiPress(LeaveButton.Body, 1082.0, 645.0, 254.0, 92.0)}
         phone_detail:
             Root := canvas{Slots := Slots}
             Picture := NewPicture
@@ -919,15 +975,21 @@ car_phone := class<unique>:
         NewBox := canvas:
             Slots := array:
                 UiArea(NewPanel, 0.0, 0.0, 204.0, 216.0)
-                UiArea(NewPicture, 24.0, 28.0, 136.0, 102.0)
-                UiArea(NewGolden, 6.0, 46.0, 40.0, 40.0)
-                UiArea(NewDiamond, 6.0, 46.0, 40.0, 40.0)
+                UiImage(NewPicture, 24.0, 28.0, 136.0, 102.0)
+                UiBadge(NewGolden, 6.0, 46.0, 40.0, 40.0)
+                UiBadge(NewDiamond, 6.0, 46.0, 40.0, 40.0)
                 UiFree(NewStatus.Box, 0.0, 0.0, 192.0, 12.0, 1.0, 0.0)
                 UiFree(NewAmount.Box, 0.0, 0.0, 192.0, 126.0, 1.0, 1.0)
                 UiText(NewName.Block, 102.0, 147.0, 0.5)
                 UiText(NewIncome.Block, 102.0, 183.0, 0.5)
-                UiArea(NewTap.Body, 0.0, 0.0, 204.0, 216.0)
+                UiPress(NewTap.Body, 0.0, 0.0, 204.0, 216.0)
         phone_card{Tap := NewTap, Box := NewBox, Panel := NewPanel, Picture := NewPicture, Golden := NewGolden, Diamond := NewDiamond, Status := NewStatus, Amount := NewAmount, Name := NewName, Income := NewIncome}
+
+    # Jede Seite braucht mindestens einen eigenen Knopf: auf Seiten ohne reagierte danach auch der Rahmen nicht mehr.
+    HomeButton():button =
+        Item := UiTextButton(PhoneLabel("BACK TO HOME", PhSmall, "FFE47A"))
+        Item.Body.OnClick().Subscribe(phone_go{Phone := Self, Index := 0}.OnPress)
+        Item.Body
 
     # Zwei Blaetter: die fuenf normalen Seltenheiten und die vier Sonderfarben
     MakeCollection():phone_view =
@@ -956,8 +1018,8 @@ car_phone := class<unique>:
                 UiShow(NewChip.Box, false)
                 set NewCells += array{phone_cell{Rarity := Rarity, Tile := NewTile, Picture := NewPicture, Chip := NewChip}}
                 Group := array:
-                    UiArea(NewTile, TileX, Y + 6.0, 79.0, 92.0)
-                    UiArea(NewPicture, TileX + 8.0, Y + 24.0, 63.0, 47.0)
+                    UiTile(NewTile, TileX, Y + 6.0, 79.0, 92.0)
+                    UiImage(NewPicture, TileX + 8.0, Y + 24.0, 63.0, 47.0)
                     UiFree(NewChip.Box, 0.0, 0.0, TileX + 77.0, Y + 96.0, 1.0, 1.0)
                 if (Rarity < 5):
                     set Tiles += Group
@@ -972,7 +1034,7 @@ car_phone := class<unique>:
             UiArea(NewExtra, 0.0, 0.0, PhW, PhH)
             UiText(NewFound.Block, 84.0, 177.0, 0.0)
             UiText(NewNote.Block, 1328.0, 177.0, 1.0)
-            UiArea(SwitchButton.Body, 564.0, 152.0, 280.0, 46.0)
+            UiPress(SwitchButton.Body, 554.0, 150.0, 300.0, 49.0)
         New := phone_collection{Root := canvas{Slots := Slots}, Found := NewFound, Cells := NewCells, Note := NewNote, Normal := NewNormal, Extra := NewExtra, SwitchText := NewSwitchText}
         SwitchButton.Body.OnClick().Subscribe(New.OnSwitch)
         New
@@ -987,7 +1049,7 @@ car_phone := class<unique>:
         Size := H - 24.0
         NewSlots := array:
             UiArea(UiPicture(CarArt.Textures.T_phone_wide, 1264.0, H), 72.0, Y, 1264.0, H)
-            UiArea(UiPicture(Icon, Size, Size), 92.0, Y + 12.0, Size, Size)
+            UiImage(UiPicture(Icon, Size, Size), 92.0, Y + 12.0, Size, Size)
             UiText(PhoneLabel(Title, PhBig, "FFFFFF"), 222.0, Y + 0.3 * H, 0.0)
             UiText(NewEffect.Block, 222.0, Y + 0.7 * H, 0.0)
             UiText(NewLevel.Block, 1100.0, Y + 0.3 * H, 1.0)
@@ -1006,18 +1068,30 @@ car_phone := class<unique>:
             Parts(1)
         phone_upgrades{Root := canvas{Slots := Slots}, Offers := NewOffers}
 
+    # Zwei Spalten mit je vier Feldern, im letzten steht die Erklaerung. Effect passt bis etwa 22 Zeichen.
     MakeBoosts():phone_view =
         var Slots:[]canvas_slot = array{}
-        Icons := array{CarArt.Textures.T_phone_ic_luck, CarArt.Textures.T_phone_ic_magnet, CarArt.Textures.T_phone_ic_speed}
-        Titles := array{"LUCK x2", "CASH MAGNET", "SPEED BOOST"}
-        Actions := array{phone_action.BuyLuckBoost, phone_action.BuyMagnet, phone_action.BuySpeed}
-        NewOffers := for (Row -> Title : Titles, Icon := Icons[Row], Action := Actions[Row]):
-            Parts := BuyRow(160.0 + PhWideStep * Row, 140.0, Icon, Title, Action)
-            set Slots += Parts(0)
-            Parts(1)
+        Icons := array{CarArt.Textures.T_phone_ic_luck, CarArt.Textures.T_phone_ic_magnet, CarArt.Textures.T_phone_ic_speed, CarArt.Textures.T_phone_ic_cash, CarArt.Textures.T_phone_ic_turbo, CarArt.Textures.T_phone_ic_mystery, CarArt.Textures.T_phone_ic_party}
+        Titles := array{"LUCK x2", "CASH MAGNET", "SPEED BOOST", "CASH RUSH", "GARAGE TURBO", "MYSTERY BOOST", "SERVER PARTY"}
+        Actions := array{phone_action.BuyLuckBoost, phone_action.BuyMagnet, phone_action.BuySpeed, phone_action.BuyCash, phone_action.BuyTurbo, phone_action.BuyMystery, phone_action.BuyParty}
+        NewOffers := for (Index -> Title : Titles, Icon := Icons[Index], Action := Actions[Index], Column := Mod[Index, 2], Row := Quotient[Index, 2]):
+            X := 72.0 + PhRowSplit * Column
+            Y := 160.0 + PhWideStep * Row
+            NewEffect := PhoneText(PhSmall, "BFD0F5")
+            NewPrice := PhoneText(PhText, "FFE47A")
+            BuyButton := PhoneButton(CarArt.Textures.T_phone_btn_buy, 148.0, 74.0)
+            Tap(BuyButton, Action)
+            set Slots += array:
+                UiArea(UiPicture(CarArt.Textures.T_phone_wide, 628.0, 140.0), X, Y, 628.0, 140.0)
+                UiImage(UiPicture(Icon, 104.0, 104.0), X + 16.0, Y + 18.0, 104.0, 104.0)
+                UiText(PhoneLabel(Title, PhBig, "FFFFFF"), X + 134.0, Y + 34.0, 0.0)
+                UiText(NewEffect.Block, X + 134.0, Y + 70.0, 0.0)
+                UiText(NewPrice.Block, X + 134.0, Y + 105.0, 0.0)
+                PhoneSpot(BuyButton, X + 462.0, Y + 33.0, 148.0, 74.0)
+            phone_boost{Effect := NewEffect, Price := NewPrice, Buy := BuyButton}
         set Slots += array:
-            UiText(PhoneLabel("Magnet and speed get more expensive every time,", PhText, "FFFFFF"), 704.0, 636.0, 0.5)
-            UiText(PhoneLabel("a rebirth resets the price and makes boosts longer", PhText, "FFFFFF"), 704.0, 680.0, 0.5)
+            UiText(PhoneLabel("Prices rise when you buy", PhText, "FFFFFF"), 1022.0, 646.0, 0.5)
+            UiText(PhoneLabel("A rebirth resets the prices", PhText, "FFFFFF"), 1022.0, 690.0, 0.5)
         phone_boosts{Root := canvas{Slots := Slots}, Offers := NewOffers}
 
     MakeRebirth():phone_view =
@@ -1037,7 +1111,7 @@ car_phone := class<unique>:
             Line := PhoneText(PhBig, "FFFFFF")
             set Slots += array:
                 UiArea(UiPicture(CarArt.Textures.T_phone_wide, 1120.0, 92.0), 144.0, Y, 1120.0, 92.0)
-                UiArea(UiPicture(Icon, 64.0, 64.0), 170.0, Y + 14.0, 64.0, 64.0)
+                UiImage(UiPicture(Icon, 64.0, 64.0), 170.0, Y + 14.0, 64.0, 64.0)
                 UiText(Line.Block, 262.0, Y + 45.0, 0.0)
             Line
         phone_rebirth{Root := canvas{Slots := Slots}, Title := NewTitle, Bar := NewBar, Price := NewPrice, Lines := NewLines, Start := StartButton}
@@ -1047,7 +1121,7 @@ car_phone := class<unique>:
         X := 72.0 + 640.0 * Side
         array:
             UiArea(UiPicture(CarArt.Textures.T_phone_card, 624.0, 580.0), X, 160.0, 624.0, 580.0)
-            UiArea(UiPicture(Icon, 132.0, 132.0), X + 246.0, 178.0, 132.0, 132.0)
+            UiImage(UiPicture(Icon, 132.0, 132.0), X + 246.0, 178.0, 132.0, 132.0)
             UiText(PhoneLabel(Title, PhBig, "FFE47A"), X + 312.0, 338.0, 0.5)
 
     # Kalender mit zehn Tagen, zwei Reihen zu fuenf. Darunter abholen und das Geschenk alle zehn Minuten
@@ -1112,13 +1186,13 @@ car_phone := class<unique>:
             set Slots += array:
                 UiArea(UiPicture(CarArt.Textures.T_phone_wide, 624.0, 140.0), 712.0, Y, 624.0, 140.0)
                 UiText(PhoneLabel(Line, PhText, "FFFFFF"), 744.0, Y + 70.0, 0.0)
-                UiArea(Check, 1236.0, Y + 34.0, 72.0, 72.0)
+                UiImage(Check, 1236.0, Y + 34.0, 72.0, 72.0)
             if (Row >= 2):
                 Lock := UiPicture(CarArt.Textures.T_phone_ic_lock, 72.0, 72.0)
                 UiShow(Check, false)
                 set NewChecks += array{Check}
                 set NewLocks += array{Lock}
-                set Slots += array{UiArea(Lock, 1236.0, Y + 34.0, 72.0, 72.0)}
+                set Slots += array{UiBadge(Lock, 1236.0, Y + 34.0, 72.0, 72.0)}
         phone_auto{Root := canvas{Slots := Slots}, Switch := NewSwitch, Locks := NewLocks, Checks := NewChecks, Note := NewNote}
 
     MakeRace():phone_view =
@@ -1129,10 +1203,11 @@ car_phone := class<unique>:
         Tap(BotButton, phone_action.RaceBot)
         Tap(PlayerButton, phone_action.RacePlayer)
         NewSlots := BigCard(0, CarArt.Textures.T_phone_ic_bot, "PRACTICE") + BigCard(1, CarArt.Textures.T_phone_ic_player, "REAL RIVAL") + array:
-            UiText(PhoneLabel("Press SHIFT when the needle", PhText, "FFFFFF"), 384.0, 396.0, 0.5)
-            UiText(PhoneLabel("is in the green zone", PhText, "FFFFFF"), 384.0, 436.0, 0.5)
+            UiText(PhoneLabel("Shift at GO! and in the green", PhText, "FFFFFF"), 384.0, 396.0, 0.5)
+            UiText(PhoneLabel("PC: SPACE   PAD: A / X", PhText, "FFFFFF"), 384.0, 436.0, 0.5)
             UiText(NewWins.Block, 384.0, 500.0, 0.5)
             PhoneSpot(BotButton, 174.0, 560.0, 420.0, 112.0)
+            UiPress(SettingsButton("TUTORIAL AGAIN", PhSmall, phone_action.RaceHelp), 234.0, 682.0, 300.0, 49.0)
             UiText(PhoneLabel("Win a new car or cash", PhText, "FFFFFF"), 1024.0, 396.0, 0.5)
             UiText(PhoneLabel("Nobody loses a car", PhText, "FFFFFF"), 1024.0, 436.0, 0.5)
             UiText(NewStatus.Block, 1024.0, 500.0, 0.5)
@@ -1160,19 +1235,34 @@ car_phone := class<unique>:
             UiText(NewLegendary.Block, 386.0, 676.0, 0.5)
             UiArea(UiPicture(CarArt.Textures.T_phone_row, 628.0, 104.0), 708.0, 624.0, 628.0, 104.0)
             UiText(NewMythic.Block, 1022.0, 676.0, 0.5)
+        set Slots += array{UiPress(HomeButton(), 1036.0, 150.0, 300.0, 49.0)}
         phone_odds{Root := canvas{Slots := Slots}, Lines := NewLines, Legendary := NewLegendary, Mythic := NewMythic}
 
+    SettingsButton(Text:string, Size:float, Action:phone_action):button =
+        Item := UiTextButton(PhoneLabel(Text, Size, "FFFFFF"))
+        Item.Body.OnClick().Subscribe(phone_tap{Phone := Self, Action := Action}.OnPress)
+        Item.Body
+
     MakeSettings():phone_view =
-        NewSwitch := MakeSwitch(phone_action.ToggleMusic)
+        NewMusic := PhoneText(PhBig, "FFE47A")
+        NewCode := PhoneText(PhText, "FFE47A")
         ReplayButton := PhoneButton(CarArt.Textures.T_phone_btn_replay, 300.0, 104.0)
         Tap(ReplayButton, phone_action.ReplayIntro)
-        NewSlots := WideRow(0, CarArt.Textures.T_phone_ic_music, "MUSIC") + WideRow(1, CarArt.Textures.T_phone_ic_film, "INTRO") + WideRow(2, CarArt.Textures.T_phone_ic_check, "SAVED AUTOMATICALLY") + array:
+        var NewSlots:[]canvas_slot = WideRow(0, CarArt.Textures.T_phone_ic_music, "MUSIC VOLUME") + WideRow(1, CarArt.Textures.T_phone_ic_film, "INTRO") + WideRow(2, CarArt.Textures.T_phone_ic_check, "SAVED AUTOMATICALLY") + array:
             UiText(PhoneLabel("The radio in your yard", PhText, "BFD0F5"), 222.0, 257.0, 0.0)
-            PhoneSpot(NewSwitch.Button, 1016.0, 179.0, 300.0, 104.0)
+            UiPress(SettingsButton("-", PhBig, phone_action.MusicDown), 1016.0, 186.0, 88.0, 88.0)
+            UiText(NewMusic.Block, 1166.0, 230.0, 0.5)
+            UiPress(SettingsButton("+", PhBig, phone_action.MusicUp), 1228.0, 186.0, 88.0, 88.0)
             UiText(PhoneLabel("Watch the story and the steps again", PhText, "BFD0F5"), 222.0, 403.0, 0.0)
             PhoneSpot(ReplayButton, 1016.0, 325.0, 300.0, 104.0)
             UiText(PhoneLabel("Cars, cash and upgrades stay when you leave", PhText, "BFD0F5"), 222.0, 549.0, 0.0)
-        phone_settings{Root := canvas{Slots := NewSlots}, Switch := NewSwitch}
+        if (CheatsOn?):
+            set NewSlots += WideRow(3, CarArt.Textures.T_phone_ic_star, "CHEAT CODE") + array{UiText(NewCode.Block, 222.0, 695.0, 0.0)}
+            for (Place := 0..9, Digit := Mod[Place + 1, 10]):
+                Item := UiTextButton(PhoneLabel("{Digit}", PhText, "FFFFFF"))
+                Item.Body.OnClick().Subscribe(phone_digit{Phone := Self, Digit := Digit}.OnPress)
+                set NewSlots += array{UiPress(Item.Body, 520.0 + 80.0 * Place, 631.0, 74.0, 74.0)}
+        phone_settings{Root := canvas{Slots := NewSlots}, Phone := Self, Music := NewMusic, Code := NewCode}
 
 # Kleines Handy am Bildschirmrand, 120 x 150. KeyText ist die Beschriftung darunter: "MENU" oder eine Taste.
 UiPhoneHint(KeyText:string):canvas =

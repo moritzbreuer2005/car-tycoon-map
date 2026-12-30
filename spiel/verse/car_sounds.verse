@@ -31,6 +31,8 @@ car_sounds := class(creative_device):
     @editable RaceLost:audio_player_device = audio_player_device{}
     # Endlos nur, wenn an der SoundWave "Looping" an ist
     @editable Music:audio_player_device = audio_player_device{}
+    # Dieselbe Musik leiser, Stufe 1 bis 4. Die Lautstaerke eines Geraets laesst sich im Spiel nicht aendern.
+    @editable MusicSteps:[]audio_player_device = array{}
 
     # Container und Garage
     LeverFor(Agent:agent):void = Lever.Play(Agent)
@@ -68,10 +70,15 @@ car_sounds := class(creative_device):
 
     # Word aus car_racer.Shift. GOOD bleibt still.
     ShiftFor(Agent:agent, Word:string):void =
-        if (Word = "PERFECT!"):
+        if (Word = "PERFECT!" or Word = "LAUNCH!"):
             ShiftPerfect.Play(Agent)
         else if (Word = "EARLY" or Word = "LATE"):
             ShiftBad.Play(Agent)
 
-    MusicOnFor(Agent:agent):void = Music.Play(Agent)
-    MusicOffFor(Agent:agent):void = Music.Stop(Agent)
+    # Level 0 aus, 1 bis 4 leiser, 5 volle Lautstaerke. Beim Wechsel beginnt das Lied von vorn.
+    MusicFor(Agent:agent, Level:int):void =
+        Music.Stop(Agent)
+        for (Step : MusicSteps):
+            Step.Stop(Agent)
+        if (Level > 0):
+            if (Step := MusicSteps[Level - 1]) then Step.Play(Agent) else Music.Play(Agent)
