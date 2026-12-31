@@ -46,6 +46,28 @@ car_save := class<final><persistable>:
     BombBuys:int = 0
     # Tutorial des Drag-Rennens schon gesehen
     RaceSeen:logic = false
+    # Seit dem grossen Update (Januar 2027)
+    # Fertige Auftraege insgesamt, daraus folgen die Trophaeen
+    QuestDone:int = 0
+    # Laufende Nummer, damit neue Auftraege nicht gleich wiederkommen
+    QuestSerial:int = 0
+    # Die drei laufenden Auftraege: Art, Ziel, Stand
+    QuestKinds:[]int = array{}
+    QuestNeeds:[]int = array{}
+    QuestHave:[]int = array{}
+    # Freigeschaltete Titel (0 bis 19) und der getragene, -1 = keiner
+    Titles:[]int = array{}
+    Title:int = -1
+    # Sterne nach dem letzten Rebirth
+    Stars:int = 0
+    # Schon bezahlte Belohnungen der Sammlung
+    BookPrizes:[]int = array{}
+    # Zaehler, Nummern in car_progress.verse
+    Stats:[int]int = map{}
+    # Woche, in der zuletzt ein Wochenauto gefunden wurde
+    WeekWon:int = 0
+    # Reserve fuer spaetere Zahlen
+    Extras:[int]int = map{}
 
 var CarSaves:weak_map(player, car_save) = map{}
 

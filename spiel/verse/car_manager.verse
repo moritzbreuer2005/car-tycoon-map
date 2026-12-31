@@ -159,6 +159,28 @@ car_player := class<unique>:
     var DailyStreak:int = 0
     var SinceFinal:int = 0
     var RaceWins:int = 0
+    # Grosses Update, gespeichert
+    # Fertige Auftraege insgesamt, daraus folgen die Trophaeen
+    var QuestDone:int = 0
+    # Laufende Nummer, damit neue Auftraege nicht gleich wiederkommen
+    var QuestSerial:int = 0
+    # Die drei laufenden Auftraege: Art, Ziel, Stand
+    var QuestKinds:[]int = array{}
+    var QuestNeeds:[]int = array{}
+    var QuestHave:[]int = array{}
+    # Freigeschaltete Titel (0 bis 19) und der getragene, -1 = keiner
+    var Titles:[]int = array{}
+    var Title:int = -1
+    # Sterne nach dem letzten Rebirth
+    var Stars:int = 0
+    # Schon bezahlte Belohnungen der Sammlung
+    var BookPrizes:[]int = array{}
+    # Zaehler, Nummern in car_progress.verse
+    var Stats:[int]int = map{}
+    # Woche, in der zuletzt ein Wochenauto gefunden wurde
+    var WeekWon:int = 0
+    # Reserve fuer spaetere Zahlen
+    var Extras:[int]int = map{}
     # Nur fuer diese Sitzung
     var Active:logic = false
     var IsNew:logic = false
@@ -771,6 +793,18 @@ car_manager := class(creative_device):
             set Me.BombBuys = Old.BombBuys
             set Me.RaceSeen = Old.RaceSeen
             set Me.ParkFloors = Limit(Old.ParkFloors, ParkPrices.Length)
+            set Me.QuestDone = Old.QuestDone
+            set Me.QuestSerial = Old.QuestSerial
+            set Me.QuestKinds = Old.QuestKinds
+            set Me.QuestNeeds = Old.QuestNeeds
+            set Me.QuestHave = Old.QuestHave
+            set Me.Titles = Old.Titles
+            set Me.Title = Old.Title
+            set Me.Stars = Old.Stars
+            set Me.BookPrizes = Old.BookPrizes
+            set Me.Stats = Old.Stats
+            set Me.WeekWon = Old.WeekWon
+            set Me.Extras = Old.Extras
             set Me.Music = Limit(Old.MusicLevel, 6)
             for (Key : Old.Pending):
                 AddCar(Me, Key)
@@ -827,6 +861,18 @@ car_manager := class(creative_device):
             ParkFloors := Me.ParkFloors
             SinceFinal := Me.SinceFinal
             MusicLevel := Me.Music
+            QuestDone := Me.QuestDone
+            QuestSerial := Me.QuestSerial
+            QuestKinds := Me.QuestKinds
+            QuestNeeds := Me.QuestNeeds
+            QuestHave := Me.QuestHave
+            Titles := Me.Titles
+            Title := Me.Title
+            Stars := Me.Stars
+            BookPrizes := Me.BookPrizes
+            Stats := Me.Stats
+            WeekWon := Me.WeekWon
+            Extras := Me.Extras
         if (StoreCarSave[Me.Player, New]) {}
 
     # Nach der Meldung ueber das Offline-Geld, damit beide zu lesen sind.
@@ -888,10 +934,22 @@ car_manager := class(creative_device):
             Me.Hud.ShowMoney(Me.Cash, CashRate(Me), LuckText(Me))
             Me.Hud.ShowHint(NextHint(Me, Now))
             Me.Hud.ShowGoal(GoalLine(Me), GoalShare(Me))
+            ShowMissing(Me, Now)
             Me.Hud.ShowBoosts(BoostLines(Me, Now))
             if (Now >= NextSave):
                 set NextSave = Now + 15.0
                 Save(Me)
+
+    # Ab dem letzten Rebirth: was in der Sammlung noch fehlt, haeufige zuerst, alle fuenf Sekunden die naechsten.
+    ShowMissing(Me:car_player, Now:float):void =
+        if (Me.Rebirths >= FinalRebirth):
+            Missing := for (Rarity -> RarityName : RarityNames, Car := 0..NormalCars - 1, not Me.Found[Car * 10 + Rarity]):
+                Car * 100 + Rarity * 10
+            Pages := Max(1, Ceil(Missing.Length / UiMissRows) or 1)
+            Page := Mod[Floor[Now / 5.0], Pages] or 0
+            Shown := for (Index -> Key : Missing, Quotient[Index, UiMissRows] = Page):
+                Key
+            Me.Hud.ShowMissing(Shown, Missing.Length)
 
     # Geld, Glueck und Geschenk aendern sich mit der Zeit.
     ShowLiveSigns(Me:car_player, Now:float):void =
@@ -1167,6 +1225,7 @@ car_manager := class(creative_device):
             else if (Index := FreeBay[Me], Bay := Me.Bays[Index], Series := Quotient[Offer, 10], Rarity := Mod[Offer, 10], Choices := SeriesCars[Series], Choices.Length > 0, Car := Choices[GetRandomInt(0, Choices.Length - 1)], Seconds := ContainerTimers[Series][Rarity]):
                 set Me.Cash -= Price
                 set Me.Offer = false
+                AddStat(Me, StatContainers, 1)
                 # Ausserhalb von FinalDrop, sonst wird das Zaehlen beim Scheitern zurueckgenommen
                 if (Me.Rebirths >= FinalRebirth, not HasFinal[Me]):
                     set Me.SinceFinal += 1
@@ -1219,6 +1278,8 @@ car_manager := class(creative_device):
             Key := Bay.Key
             set Bay.State = garage_state.Empty
             set Me.Carry = option{Key}
+            if ((Quotient[Mod[Key, 100], 10] or 0) >= 2):
+                AddStat(Me, StatRares, 1)
             Reveal(Me, Key, true)
             Sounds.GarageOpenFor(Me.Player)
             spawn{RevealSound(Me, Key)}
@@ -1380,6 +1441,7 @@ car_manager := class(creative_device):
             if (Merged > 0):
                 Sounds.MergeFor(Me.Player)
                 Me.Hud.Toast("MERGED", "{Merged} better cars", Gold, 3.0)
+                AddStat(Me, StatMerges, Merged)
                 Changed(Me)
                 Me.Phone.Refresh(PhoneState(Me))
             else:
@@ -1774,6 +1836,7 @@ car_manager := class(creative_device):
             if (Me.Cash >= Price):
                 set Me.Rebirths += 1
                 Sounds.RebirthFor(Me.Player)
+                AddStat(Me, StatRebirths, 1)
                 set Me.Cash = StartCash
                 set Me.Pad = 0.0
                 set Me.MagnetBuys = 0
@@ -1841,9 +1904,6 @@ car_manager := class(creative_device):
             boost_line{Text := "SPEED BOOST", Card := CarArt.Textures.T_boost_speed, Left := Me.SpeedUntil - Now}
         for (Line : Own, Line.Left > 0.0):
             set Lines += array{Line}
-        if (Lines.Length > 0, GoalLine(Me) <> ""):
-            Reached := if (HasFinal[Me]) then "READY!" else "{Me.SinceFinal} / {FinalPity}"
-            set Lines += array{boost_line{Text := "LAST CAR", Card := CarArt.Textures.T_boost_star, Value := Reached, Share := GoalShare(Me)}}
         Lines
 
     BoostName(Kind:car_boost):string =
@@ -2525,6 +2585,7 @@ car_manager := class(creative_device):
         if (Stage > 0):
             for (Helper -> Count : ConvoyHelpers, Me := People[Helper], Me.Active?):
                 RewardConvoy(Me, Stage)
+                AddStat(Me, StatConvoys, 1)
                 Sounds.ConvoyDoneFor(Helper)
         else:
             for (Player -> Me : People, Me.Active?):
@@ -2835,8 +2896,10 @@ car_manager := class(creative_device):
     RewardRace(Me:car_player, Won:logic, Versus:logic, Level:int):void =
         if (Me.Active?):
             Now := GetSimulationElapsedTime()
+            AddStat(Me, StatRaces, 1)
             if (Won?):
                 set Me.RaceWins += 1
+                AddStat(Me, StatRaceWins, 1)
             if (Won?, Versus?, Now >= Me.RacePrizeAt):
                 set Me.RacePrizeAt = Now + 300.0
                 GiveCar(Me, 1, 0)

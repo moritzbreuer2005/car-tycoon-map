@@ -60,21 +60,24 @@ UiGoalBar:float = 246.0
 UiToastWrap:float = 760.0
 UiPopupRight:float = 48.0
 UiPopupTop:float = 384.0
+# Nach dem letzten Rebirth: Feld mit den fehlenden Autos rechts oben, Karte und Geld rutschen dann darunter
+UiMissHigh:float = 210.0
+UiMissStep:float = 54.0
+UiMissRows:int = 3
 # Karte fuer ein neues Auto, oben in der Mitte unter der Meldung
 UiNewScale:float = 0.85
 UiNewEdge:float = 14.0
 UiNewTop:float = 160.0
-# Laufende Boosts zwischen Glueck und Handy: Karten mit Symbol, Name, Restzeit und Balken. Zwei Spalten zu drei,
-# die siebte und achte stehen rechts neben dem Handy. So bleibt der Platz fuer Fortnites Meldungen darunter frei.
+# Laufende Boosts zwischen Glueck und Handy: Karten mit Symbol, Name, Restzeit und Balken. Alle untereinander.
+# Nach dem letzten Rebirth steht darueber das Schild mit dem letzten Ziel, dann ruecken die Karten darunter.
 UiBoostTop:float = 276.0
 UiBoostWide:float = 312.0
 UiBoostHigh:float = 64.0
 UiBoostBar:float = 220.0
-UiBoostStepX:float = 318.0
 UiBoostStepY:float = 67.0
-UiBoostRows:int = 3
-UiBoostSide:float = 128.0
-UiBoostMost:int = 8
+UiBoostMost:int = 7
+UiGoalTop:float = 276.0
+UiGoalHigh:float = 136.0
 UiAlbumScale:float = 0.74
 UiAlbumTop:float = -352.0
 
@@ -292,6 +295,13 @@ car_view := class<unique>:
     Model:text_block
     Income:text_block
 
+# Eine Zeile im Feld der fehlenden Autos
+miss_row := class<unique>:
+    Box:canvas
+    Picture:texture_block
+    Name:text_block
+    Rarity:text_block
+
 # Die Teile der festen Anzeige; gibt es genau einmal je Spieler.
 hud_view := class:
     Root:canvas
@@ -310,12 +320,14 @@ hud_view := class:
     BannerRim:color_block
     BannerTitle:text_block
     BannerLine:text_block
-    PhoneBox:canvas
     # Neues Auto gross oben in der Mitte, schon bekanntes klein rechts
     NewCar:car_view
     OldCar:car_view
     BoostBox:canvas
     BoostRows:[]boost_row
+    MissBox:canvas
+    MissCount:text_block
+    MissRows:[]miss_row
     RewardBox:canvas
     Cash:text_block
     Income:text_block
@@ -375,7 +387,11 @@ car_hud := class<unique>:
     # Der Spieler traegt gerade ein Auto
     var Holding:logic = false
     var BannerOn:logic = false
-    var BoostCount:int = 0
+    var GoalUp:logic = false
+    # Fehlende Autos: gezeigte Schluessel und Gesamtzahl, 0 = Feld weg
+    var MissKeys:[]int = array{}
+    var MissLeft:int = 0
+    var MissUp:logic = false
     # Laengste gesehene Restzeit je Boost, das ist der volle Balken
     var BoostFull:[string]float = map{}
     var RewardNumber:int = 0
@@ -480,12 +496,55 @@ car_hud := class<unique>:
             UiShow(Now.MoneyBox, if (Racing? or PhoneOpen?) then false else true)
             UiShow(Now.IncomeBox, Free)
             UiShow(Now.LuckBox, Free)
-            UiShow(Now.PhoneBox, Free)
             UiShow(Now.HintBox, if (Free?, LastHint <> "") then true else false)
-            # Laufen Boosts, steht das Ziel dort als eine Zeile.
-            UiShow(Now.GoalBox, if (Free?, LastGoal <> "", BoostCount = 0) then true else false)
+            UiShow(Now.GoalBox, if (Free?, LastGoal <> "") then true else false)
+            GoalOn := if (LastGoal <> "") then true else false
+            if (GoalOn <> GoalUp):
+                set GoalUp = GoalOn
+                Now.Root.RemoveWidget(Now.BoostBox)
+                Now.Root.AddWidget(BoostSlot(Now.BoostBox))
             UiShow(Now.BoostBox, Free)
+            MissOn := if (MissLeft > 0) then true else false
+            UiShow(Now.MissBox, if (Free?, MissOn?) then true else false)
+            if (MissOn <> MissUp):
+                set MissUp = MissOn
+                Now.Root.RemoveWidget(Now.OldCar.Box)
+                Now.Root.AddWidget(OldCarSlot(Now.OldCar.Box))
+                Now.Root.RemoveWidget(Now.RewardBox)
+                Now.Root.AddWidget(RewardSlot(Now.RewardBox))
             ShowCards()
+
+    # Die Karte fuer schon vorhandene Autos und das Geld darunter rutschen tiefer, solange das Feld der fehlenden Autos da ist.
+    MissDown()<transacts>:float = if (MissUp?) then UiMissHigh + 6.0 else 0.0
+
+    OldCarSlot(Box:canvas):canvas_slot = UiPinned(Box, 1.0, 0.0, -UiPopupRight - 442.0, UiPopupTop + MissDown(), 442.0, 158.0)
+
+    RewardSlot(Box:canvas):canvas_slot =
+        S := UiHudScale
+        Top := if (MissUp?) then UiPopupTop + MissDown() + 164.0 else UiPopupTop + 344.0 * S
+        UiPinned(Box, 1.0, 0.0, -UiPopupRight - 552.0 * S, Top, 552.0 * S, 180.0 * S)
+
+    # Keys: die gerade gezeigten fehlenden Autos (Auto * 100 + Seltenheit * 10), Left: wie viele insgesamt fehlen. 0 blendet das Feld aus.
+    ShowMissing(Keys:[]int, Left:int):void =
+        if (Now := View?, Keys <> MissKeys or Left <> MissLeft):
+            set MissKeys = Keys
+            set MissLeft = Left
+            Now.MissCount.SetText(CarText("{Left} LEFT"))
+            for (Index -> Row : Now.MissRows):
+                if (Key := Keys[Index], Name := CarNames[Quotient[Key, 100]], Rarity := Quotient[Mod[Key, 100], 10], RarityName := RarityNames[Rarity], Hex := RarityHex[Rarity]):
+                    Row.Picture.SetImage(LookArt(Key))
+                    Row.Name.SetText(CarText(Name))
+                    Row.Rarity.SetText(CarText(RarityName))
+                    Row.Rarity.SetTextColor(MakeColorFromHex(Hex))
+                    UiShow(Row.Box, true)
+                else:
+                    UiShow(Row.Box, false)
+            Arrange()
+
+    # Platz der Boost-Karten: unter dem Glueck, mit Ziel-Schild darunter
+    BoostSlot(Box:canvas):canvas_slot =
+        Top := if (GoalUp?) then UiGoalTop + UiGoalHigh + 6.0 else UiBoostTop
+        UiPinned(Box, 0.0, 0.0, UiLeft, Top, UiBoostWide, UiBoostStepY * UiBoostMost)
 
     ShowCards():void =
         if (Now := View?):
@@ -527,9 +586,6 @@ car_hud := class<unique>:
                 else if (Row.Shown <> ""):
                     set Row.Shown = ""
                     UiShow(Row.Box, false)
-            if (Lines.Length <> BoostCount):
-                set BoostCount = Lines.Length
-                Arrange()
 
     ByText<localizes>(Who:agent):message = "BY {Who}"
 
@@ -737,7 +793,6 @@ car_hud := class<unique>:
                 stack_box_slot{Widget := NewBigTitle, HorizontalAlignment := horizontal_alignment.Center}
                 stack_box_slot{Widget := NewBigLine, HorizontalAlignment := horizontal_alignment.Center}
         NewBannerBox := UiCard(NewBigRim, NewBigStack, 48.0, 22.0)
-        NewPhoneBox := UiPhoneHint(PhoneKeyText)
 
         NewCarView := MakeNewCar()
         OldCarView := MakeOldCar()
@@ -758,10 +813,28 @@ car_hud := class<unique>:
                     UiOnTop(UiArea(RowHost, 70.0, 26.0, 164.0, 16.0), 5)
             boost_row{Box := RowBox, Panel := RowPanel, Label := RowLabel, Upper := RowUpper, Time := RowTime, Host := RowHost, Bar := RowBar}
         NewBoostBox := canvas:
-            Slots := for (Index -> Row : NewBoostRows, Column := Quotient[Index, UiBoostRows], Line := Mod[Index, UiBoostRows]):
-                RowX := if (Column < 2) then UiBoostStepX * Column else UiBoostSide + UiBoostStepX * Line
-                RowY := UiBoostStepY * (if (Column < 2) then Line else UiBoostRows)
-                UiArea(Row.Box, RowX, RowY, UiBoostWide, UiBoostHigh)
+            Slots := for (Index -> Row : NewBoostRows):
+                UiArea(Row.Box, 0.0, UiBoostStepY * Index, UiBoostWide, UiBoostHigh)
+        NewMissCount := UiLabel("", 18.0, White)
+        NewMissRows := for (Number := 1..UiMissRows):
+            MissPicture := UiPicture(LookArt(0), 68.0, 51.0)
+            MissName := UiLabel("", 17.0, White)
+            MissRarity := UiLabel("", 14.0, White)
+            MissLine := canvas:
+                Slots := array:
+                    UiTile(UiFill(MakeColorFromHex("14296B"), 1.0), 0.0, 0.0, 422.0, 50.0)
+                    UiImage(MissPicture, 6.0, 0.0, 68.0, 51.0)
+                    UiText(MissName, 84.0, 16.0, 0.0)
+                    UiText(MissRarity, 84.0, 37.0, 0.0)
+            miss_row{Box := MissLine, Picture := MissPicture, Name := MissName, Rarity := MissRarity}
+        MissBack := array:
+            UiArea(UiFill(Gold, 1.0), 0.0, 0.0, 442.0, UiMissHigh)
+            UiTile(UiFill(MakeColorFromHex("0E1A4A"), 1.0), 4.0, 4.0, 434.0, UiMissHigh - 8.0)
+            UiText(UiLabel("MISSING CARS", 21.0, Pale), 14.0, 23.0, 0.0)
+            UiText(NewMissCount, 428.0, 23.0, 1.0)
+        MissLines := for (Index -> Row : NewMissRows):
+            UiImage(Row.Box, 10.0, 43.0 + UiMissStep * Index, 422.0, 51.0)
+        NewMissBox := canvas{Slots := MissBack + MissLines}
         NewAmount := UiLabel("", 30.0, Pale)
         NewNote := UiLabel("", 20.0, White)
         NewRewardBox := canvas:
@@ -775,12 +848,12 @@ car_hud := class<unique>:
                 UiPinned(NewMoneyBox, 0.0, 0.0, UiLeft, UiTop, 452.0 * S, 124.0 * S)
                 UiPinned(NewIncomeBox, 0.0, 0.0, UiLeft, UiTop + 116.0 * S, 362.0 * S, 92.0 * S)
                 UiPinned(NewLuckBox, 0.0, 0.0, UiLeft, UiTop + 200.0 * S, 282.0 * S, 92.0 * S)
-                UiPinned(NewGoalBox, 0.0, 0.0, UiLeft, 290.0, 420.0, 136.0)
-                UiPinned(NewPhoneBox, 0.0, 0.5, UiLeft, -60.0, 120.0, 150.0)
+                UiPinned(NewGoalBox, 0.0, 0.0, UiLeft, UiGoalTop, 420.0, UiGoalHigh)
                 UiPinned(NewHintBox, 0.5, 1.0, -0.5 * HintW, -UiHintUp, HintW, HintH)
-                UiPinned(NewBoostBox, 0.0, 0.0, UiLeft, UiBoostTop, UiBoostSide + UiBoostStepX * 2.0, UiBoostStepY * (UiBoostRows + 1))
-                UiPinned(OldCarView.Box, 1.0, 0.0, -UiPopupRight - 442.0, UiPopupTop, 442.0, 158.0)
-                UiPinned(NewRewardBox, 1.0, 0.0, -UiPopupRight - 552.0 * S, UiPopupTop + 344.0 * S, 552.0 * S, 180.0 * S)
+                BoostSlot(NewBoostBox)
+                UiPinned(NewMissBox, 1.0, 0.0, -UiPopupRight - 442.0, UiPopupTop, 442.0, UiMissHigh)
+                OldCarSlot(OldCarView.Box)
+                RewardSlot(NewRewardBox)
         hud_view:
             Root := NewRoot
             ToastRoot := canvas{Slots := array{UiFree(NewToastBox, 0.5, 0.0, 0.0, UiTop, 0.5, 0.0), UiOnTop(UiFree(NewBannerBox, 0.5, 0.0, 0.0, 200.0, 0.5, 0.0), 5), UiPinned(NewCarView.Box, 0.5, 0.0, -0.5 * (552.0 * UiNewScale + 2.0 * UiNewEdge), UiNewTop, 552.0 * UiNewScale + 2.0 * UiNewEdge, 338.0 * UiNewScale + 2.0 * UiNewEdge)}}
@@ -796,11 +869,13 @@ car_hud := class<unique>:
             BannerRim := NewBigRim
             BannerTitle := NewBigTitle
             BannerLine := NewBigLine
-            PhoneBox := NewPhoneBox
             NewCar := NewCarView
             OldCar := OldCarView
             BoostBox := NewBoostBox
             BoostRows := NewBoostRows
+            MissBox := NewMissBox
+            MissCount := NewMissCount
+            MissRows := NewMissRows
             RewardBox := NewRewardBox
             Cash := NewCash
             Income := NewIncome
