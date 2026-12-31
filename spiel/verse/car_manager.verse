@@ -1830,14 +1830,20 @@ car_manager := class(creative_device):
     BoostLines(Me:car_player, Now:float)<transacts>:[]boost_line =
         var Lines:[]boost_line = array{}
         if (PartyUntil > Now):
-            set Lines += array{boost_line{Text := "SERVER PARTY, LUCK x2  {FormatTime(PartyUntil - Now)}", Who := HostName(PartyHost), Tone := "FFCF4A"}}
+            set Lines += array{boost_line{Text := "PARTY LUCK x2", Card := CarArt.Textures.T_boost_party, Left := PartyUntil - Now, Who := HostName(PartyHost)}}
         if (BombUntil > Now):
-            set Lines += array{boost_line{Text := "CASH BOMB, CASH x2  {FormatTime(BombUntil - Now)}", Who := HostName(BombHost), Tone := "5CFF6B"}}
-        for (Own : array{("LUCK x2", Me.LuckUntil), ("CASH RUSH x2", Me.CashUntil), ("CASH MAGNET", Me.MagnetUntil), ("GARAGE TURBO", Me.TurboUntil), ("SPEED BOOST", Me.SpeedUntil)}, Own(1) > Now):
-            set Lines += array{boost_line{Text := "{Own(0)}  {FormatTime(Own(1) - Now)}", Tone := "4C83FF"}}
-        Goal := GoalLine(Me)
-        if (Lines.Length > 0, Goal <> ""):
-            set Lines += array{boost_line{Text := "LAST CAR  {Goal}", Tone := "FFCF4A"}}
+            set Lines += array{boost_line{Text := "BOMB CASH x2", Card := CarArt.Textures.T_boost_bomb, Left := BombUntil - Now, Who := HostName(BombHost)}}
+        Own := array:
+            boost_line{Text := "LUCK x2", Card := CarArt.Textures.T_boost_luck, Left := Me.LuckUntil - Now}
+            boost_line{Text := "CASH RUSH x2", Card := CarArt.Textures.T_boost_cash, Left := Me.CashUntil - Now}
+            boost_line{Text := "CASH MAGNET", Card := CarArt.Textures.T_boost_magnet, Left := Me.MagnetUntil - Now}
+            boost_line{Text := "GARAGE TURBO", Card := CarArt.Textures.T_boost_turbo, Left := Me.TurboUntil - Now}
+            boost_line{Text := "SPEED BOOST", Card := CarArt.Textures.T_boost_speed, Left := Me.SpeedUntil - Now}
+        for (Line : Own, Line.Left > 0.0):
+            set Lines += array{Line}
+        if (Lines.Length > 0, GoalLine(Me) <> ""):
+            Reached := if (HasFinal[Me]) then "READY!" else "{Me.SinceFinal} / {FinalPity}"
+            set Lines += array{boost_line{Text := "LAST CAR", Card := CarArt.Textures.T_boost_star, Value := Reached, Share := GoalShare(Me)}}
         Lines
 
     BoostName(Kind:car_boost):string =

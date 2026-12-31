@@ -1154,7 +1154,7 @@ car_phone := class<unique>:
     # Zwei Spalten mit je vier Feldern. Effect passt bis etwa 22 Zeichen.
     MakeBoosts():phone_view =
         var Slots:[]canvas_slot = array{}
-        Icons := array{CarArt.Textures.T_phone_ic_luck, CarArt.Textures.T_phone_ic_magnet, CarArt.Textures.T_phone_ic_speed, CarArt.Textures.T_phone_ic_cash, CarArt.Textures.T_phone_ic_turbo, CarArt.Textures.T_phone_ic_mystery, CarArt.Textures.T_phone_ic_party, CarArt.Textures.T_phone_ic_bomb}
+        Icons := array{CarArt.Textures.T_boost_ic_luck, CarArt.Textures.T_boost_ic_magnet, CarArt.Textures.T_boost_ic_speed, CarArt.Textures.T_boost_ic_cash, CarArt.Textures.T_boost_ic_turbo, CarArt.Textures.T_boost_ic_mystery, CarArt.Textures.T_boost_ic_party, CarArt.Textures.T_boost_ic_bomb}
         Titles := array{"LUCK x2", "CASH MAGNET", "SPEED BOOST", "CASH RUSH", "GARAGE TURBO", "MYSTERY BOOST", "SERVER PARTY", "CASH BOMB"}
         Actions := array{phone_action.BuyLuckBoost, phone_action.BuyMagnet, phone_action.BuySpeed, phone_action.BuyCash, phone_action.BuyTurbo, phone_action.BuyMystery, phone_action.BuyParty, phone_action.BuyBomb}
         NewOffers := for (Index -> Title : Titles, Icon := Icons[Index], Action := Actions[Index], Column := Mod[Index, 2], Row := Quotient[Index, 2]):

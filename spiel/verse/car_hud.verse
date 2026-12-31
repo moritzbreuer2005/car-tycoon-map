@@ -64,10 +64,17 @@ UiPopupTop:float = 384.0
 UiNewScale:float = 0.85
 UiNewEdge:float = 14.0
 UiNewTop:float = 160.0
-# Laufende Boosts zwischen Glueck und Handy, hoechstens sieben Zeilen
+# Laufende Boosts zwischen Glueck und Handy: Karten mit Symbol, Name, Restzeit und Balken. Zwei Spalten zu drei,
+# die siebte und achte stehen rechts neben dem Handy. So bleibt der Platz fuer Fortnites Meldungen darunter frei.
 UiBoostTop:float = 276.0
-UiBoostStep:float = 31.0
-UiBoostMost:int = 7
+UiBoostWide:float = 312.0
+UiBoostHigh:float = 64.0
+UiBoostBar:float = 220.0
+UiBoostStepX:float = 318.0
+UiBoostStepY:float = 67.0
+UiBoostRows:int = 3
+UiBoostSide:float = 128.0
+UiBoostMost:int = 8
 UiAlbumScale:float = 0.74
 UiAlbumTop:float = -352.0
 
@@ -248,16 +255,26 @@ UiShow(Item:widget, On:logic):void =
 
 # ---------------------------------------------------------------------------- Anzeige
 
-# Eine Zeile fuer etwas, das gerade laeuft. Who: wer es fuer alle gezuendet hat
+# Eine Karte fuer etwas, das gerade laeuft. Who: wer es fuer alle gezuendet hat. Left: Sekunden bis zum Ende.
+# Ist Value gefuellt, steht das statt der Zeit da, und Share ist der Balken.
 boost_line := struct:
     Text:string = ""
+    Card:texture = CarArt.Textures.T_boost_luck
+    Left:float = 0.0
+    Value:string = ""
+    Share:float = 1.0
     Who:?agent = false
-    Tone:string = "4C83FF"
 
 boost_row := class<unique>:
-    Box:overlay
-    Rim:color_block
+    Box:canvas
+    Panel:texture_block
+    # Label: Name mittig. Upper: Name etwas hoeher, wenn darunter steht, von wem
     Label:text_block
+    Upper:text_block
+    Time:text_block
+    Host:text_block
+    Bar:color_block
+    var Name:string = ""
     var Shown:string = ""
 
 # Karte fuer ein bekommenes Auto. Hold: bleibt, solange der Spieler es traegt
@@ -359,6 +376,8 @@ car_hud := class<unique>:
     var Holding:logic = false
     var BannerOn:logic = false
     var BoostCount:int = 0
+    # Laengste gesehene Restzeit je Boost, das ist der volle Balken
+    var BoostFull:[string]float = map{}
     var RewardNumber:int = 0
     var LastCash:string = ""
     var LastIncome:string = ""
@@ -474,18 +493,37 @@ car_hud := class<unique>:
             UiShow(Now.NewCar.Box, if (Clear?, NewOn?, not BannerOn?) then true else false)
             UiShow(Now.OldCar.Box, if (Clear?, OldOn?) then true else false)
 
-    # Nur geaenderte Zeilen werden neu geschrieben.
+    # Nur geaenderte Karten werden neu geschrieben. Die letzten zehn Sekunden sind rot.
     ShowBoosts(Lines:[]boost_line):void =
         if (Now := View?):
+            var Full:[string]float = map{}
+            for (Line : Lines):
+                Longest := Max(Line.Left, BoostFull[Line.Text] or 0.0)
+                if (set Full[Line.Text] = Longest) {}
+            set BoostFull = Full
             for (Index -> Row : Now.BoostRows):
                 if (Line := Lines[Index]):
-                    Stamp := if (Line.Who?) then "{Line.Text} BY" else Line.Text
+                    Value := if (Line.Value <> "") then Line.Value else FormatTime(Line.Left)
+                    Hosted := if (Line.Who?) then " BY" else ""
+                    Stamp := "{Line.Text}{Value}{Hosted}"
                     if (Stamp <> Row.Shown):
                         if (Row.Shown = ""):
                             UiShow(Row.Box, true)
                         set Row.Shown = Stamp
-                        Row.Rim.SetColor(MakeColorFromHex(Line.Tone))
-                        Row.Label.SetText(if (Who := Line.Who?) then ByText(Line.Text, Who) else CarText(Line.Text))
+                        if (Row.Name <> Line.Text):
+                            set Row.Name = Line.Text
+                            Row.Panel.SetImage(Line.Card)
+                            Row.Label.SetText(CarText(if (Line.Who?) then "" else Line.Text))
+                            Row.Upper.SetText(CarText(if (Line.Who?) then Line.Text else ""))
+                        Ending := if (Line.Value = "", Line.Left <= 10.0) then true else false
+                        Tone := MakeColorFromHex(if (Ending?) then "FF6B6B" else "FFE47A")
+                        Row.Time.SetTextColor(if (Ending?) then White else Pale)
+                        Row.Bar.SetColor(Tone)
+                        Row.Time.SetText(CarText(Value))
+                        Row.Host.SetText(if (Who := Line.Who?) then ByText(Who) else CarText(""))
+                        Whole := BoostFull[Line.Text] or 1.0
+                        Share := if (Line.Value <> "") then Line.Share else Line.Left / Max(1.0, Whole)
+                        Row.Bar.SetDesiredSize(vector2{X := UiBoostBar * Max(0.0, Min(1.0, Share)), Y := 5.0})
                 else if (Row.Shown <> ""):
                     set Row.Shown = ""
                     UiShow(Row.Box, false)
@@ -493,7 +531,7 @@ car_hud := class<unique>:
                 set BoostCount = Lines.Length
                 Arrange()
 
-    ByText<localizes>(Line:string, Who:agent):message = "{Line}  BY {Who}"
+    ByText<localizes>(Who:agent):message = "BY {Who}"
 
     # Meldung fuer einige Sekunden, oben in der Mitte, liegt immer ueber dem Album. Eine neue ersetzt die alte sofort.
     # Im Rennen keine, sie laege auf dem Fortschritt.
@@ -704,17 +742,26 @@ car_hud := class<unique>:
         NewCarView := MakeNewCar()
         OldCarView := MakeOldCar()
         NewBoostRows := for (Number := 1..UiBoostMost):
-            RowRim := UiFill(MakeColorFromHex("4C83FF"), 1.0)
-            RowLabel := UiLabel("", 18.0, White)
-            RowBox := overlay:
+            RowPanel := UiPicture(CarArt.Textures.T_boost_luck, UiBoostWide, UiBoostHigh)
+            RowLabel := UiLabel("", 14.0, White)
+            RowUpper := UiLabel("", 14.0, White)
+            RowTime := UiLabel("", 20.0, Pale)
+            RowHost := text_block{DefaultText := CarText(""), DefaultTextSize := 11.0, DefaultTextColor := White, DefaultOverflowPolicy := text_overflow_policy.Ellipsis}
+            RowBar := UiFill(Pale, 1.0)
+            RowBox := canvas:
                 Slots := array:
-                    UiLayer(RowRim, 0.0)
-                    UiLayer(UiFill(MakeColorFromHex("0E1A4A"), 1.0), 2.0)
-                    overlay_slot{Widget := RowLabel, HorizontalAlignment := horizontal_alignment.Center, VerticalAlignment := vertical_alignment.Center, Padding := margin{Left := 10.0, Top := 1.0, Right := 10.0, Bottom := 2.0}}
-            boost_row{Box := RowBox, Rim := RowRim, Label := RowLabel}
+                    UiArea(RowPanel, 0.0, 0.0, UiBoostWide, UiBoostHigh)
+                    UiFree(RowBar, 0.0, 0.0, 72.0, 44.0, 0.0, 0.0)
+                    UiText(RowLabel, 70.0, 23.0, 0.0)
+                    UiText(RowUpper, 70.0, 17.0, 0.0)
+                    UiText(RowTime, UiBoostWide - 18.0, 23.0, 1.0)
+                    UiOnTop(UiArea(RowHost, 70.0, 26.0, 164.0, 16.0), 5)
+            boost_row{Box := RowBox, Panel := RowPanel, Label := RowLabel, Upper := RowUpper, Time := RowTime, Host := RowHost, Bar := RowBar}
         NewBoostBox := canvas:
-            Slots := for (Index -> Row : NewBoostRows):
-                UiFree(Row.Box, 0.0, 0.0, 0.0, UiBoostStep * Index, 0.0, 0.0)
+            Slots := for (Index -> Row : NewBoostRows, Column := Quotient[Index, UiBoostRows], Line := Mod[Index, UiBoostRows]):
+                RowX := if (Column < 2) then UiBoostStepX * Column else UiBoostSide + UiBoostStepX * Line
+                RowY := UiBoostStepY * (if (Column < 2) then Line else UiBoostRows)
+                UiArea(Row.Box, RowX, RowY, UiBoostWide, UiBoostHigh)
         NewAmount := UiLabel("", 30.0, Pale)
         NewNote := UiLabel("", 20.0, White)
         NewRewardBox := canvas:
@@ -731,7 +778,7 @@ car_hud := class<unique>:
                 UiPinned(NewGoalBox, 0.0, 0.0, UiLeft, 290.0, 420.0, 136.0)
                 UiPinned(NewPhoneBox, 0.0, 0.5, UiLeft, -60.0, 120.0, 150.0)
                 UiPinned(NewHintBox, 0.5, 1.0, -0.5 * HintW, -UiHintUp, HintW, HintH)
-                UiPinned(NewBoostBox, 0.0, 0.0, UiLeft, UiBoostTop, 700.0, UiBoostStep * UiBoostMost)
+                UiPinned(NewBoostBox, 0.0, 0.0, UiLeft, UiBoostTop, UiBoostSide + UiBoostStepX * 2.0, UiBoostStepY * (UiBoostRows + 1))
                 UiPinned(OldCarView.Box, 1.0, 0.0, -UiPopupRight - 442.0, UiPopupTop, 442.0, 158.0)
                 UiPinned(NewRewardBox, 1.0, 0.0, -UiPopupRight - 552.0 * S, UiPopupTop + 344.0 * S, 552.0 * S, 180.0 * S)
         hud_view:
